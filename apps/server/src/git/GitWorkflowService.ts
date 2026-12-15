@@ -564,6 +564,8 @@ const makeWithGitManager = Effect.fn("GitWorkflowService.makeWithGitManager")(fu
               "--",
             ],
             maxOutputBytes: COMMIT_GRAPH_MAX_OUTPUT_BYTES,
+            appendTruncationMarker: true,
+            stopAtOutputLimit: true,
           }),
           git.execute({
             operation: `${operation}.refs`,
@@ -576,6 +578,8 @@ const makeWithGitManager = Effect.fn("GitWorkflowService.makeWithGitManager")(fu
               "refs/tags",
             ],
             maxOutputBytes: COMMIT_GRAPH_MAX_OUTPUT_BYTES,
+            appendTruncationMarker: true,
+            stopAtOutputLimit: true,
           }),
         ],
         { concurrency: 2 },

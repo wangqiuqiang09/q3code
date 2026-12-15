@@ -9,6 +9,7 @@ import * as FileSystem from "effect/FileSystem";
 import { GitCommandError, type VcsGetCommitGraphResult } from "@t3tools/contracts";
 import * as ServerConfig from "../config.ts";
 import * as VcsProcess from "../vcs/VcsProcess.ts";
+import { COMMIT_GRAPH_MAX_OUTPUT_BYTES } from "./commitGraph.ts";
 import * as GitWorkflowService from "./GitWorkflowService.ts";
 import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
 import * as VcsDriverRegistry from "../vcs/VcsDriverRegistry.ts";
@@ -222,6 +223,39 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("GitWorkflowServi
         [s3, s4],
       );
       assert.isNull(second.nextCursor);
+    }).pipe(Effect.scoped, Effect.provide(gitWorkflowTestLayer)),
+  );
+
+  it.effect("returns complete commits when git output is cut short", () =>
+    Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const cwd = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-git-graph-" });
+      const workflow = yield* GitWorkflowService.GitWorkflowService;
+      const driver = yield* GitVcsDriver.GitVcsDriver;
+      yield* initRepository(driver, cwd);
+      // The older commit's body alone passes the output cap, so the read ends inside its record.
+      yield* driver.execute({
+        operation: "test.setupRepo",
+        cwd,
+        args: [...IDENTITY, "commit", "--allow-empty", "-F", "-"],
+        stdin: `big\n\n${"x".repeat(COMMIT_GRAPH_MAX_OUTPUT_BYTES + 1024)}`,
+        env: { GIT_AUTHOR_DATE: commitDate(0), GIT_COMMITTER_DATE: commitDate(0) },
+      });
+      yield* commit(driver, cwd, "small", commitDate(1));
+      const small = yield* headSha(driver, cwd);
+
+      const graph = yield* workflow.getCommitGraph({ cwd, refName: "main", limit: 10 });
+
+      assert.isTrue(graph.truncated);
+      assert.deepEqual(
+        graph.commits.map((entry) => entry.sha),
+        [small],
+      );
+      const newest = commitBySha(graph, small);
+      assert.match(newest.sha, /^[0-9a-f]{40}$/);
+      assert.equal(newest.subject, "small");
+      assert.equal(newest.body, "");
+      assert.equal(newest.committedAt, commitDate(1));
     }).pipe(Effect.scoped, Effect.provide(gitWorkflowTestLayer)),
   );
 
