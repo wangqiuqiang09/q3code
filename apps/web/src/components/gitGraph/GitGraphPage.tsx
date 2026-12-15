@@ -8,6 +8,7 @@ import { useEnvironments } from "../../state/environments";
 import { useEnvironmentQuery } from "../../state/query";
 import { useCommitGraphPages } from "../../state/commitGraphPages";
 import { vcsEnvironment } from "../../state/vcs";
+import { CommitDetailPanel } from "./CommitDetailPanel";
 import { CommitGraphList } from "./CommitGraphList";
 import { GitGraphToolbar } from "./GitGraphToolbar";
 import { gitGraphProjectKey } from "./gitGraphSearch";
@@ -105,7 +106,12 @@ function GitGraphProjectView({
             onRefresh={handleRefresh}
           />
         </div>
-        <div className="min-h-0 flex-1" />
+        <CommitDetailPanel
+          key={selectedSha ?? "none"}
+          environmentId={environmentId}
+          cwd={cwd}
+          commit={selectedCommit}
+        />
       </div>
     </div>
   );
