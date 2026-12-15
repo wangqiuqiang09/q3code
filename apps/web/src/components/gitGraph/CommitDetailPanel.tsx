@@ -78,14 +78,14 @@ export function CommitDetailPanel({ environmentId, cwd, commit }: CommitDetailPa
 
   if (commit === null) {
     return (
-      <div className="flex h-full min-h-0 items-center justify-center p-4 text-sm text-muted-foreground">
+      <div className="flex min-h-0 min-w-0 flex-1 items-center justify-center p-4 text-sm text-muted-foreground">
         <T>Select a commit to see its details.</T>
       </div>
     );
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <div className="shrink-0 space-y-2 border-b border-border/60 p-3">
         <h2 className="text-sm font-semibold break-words text-foreground">{commit.subject}</h2>
         {commit.body.trim().length > 0 ? (
