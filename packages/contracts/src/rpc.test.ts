@@ -89,6 +89,11 @@ describe("WebSocket RPC contracts", () => {
 
     expect(Exit.isSuccess(decodePayload({ cwd: "/repo", refName: "main", limit: 100 }))).toBe(true);
     expect(
+      Exit.isSuccess(
+        decodePayload({ cwd: "/repo", refName: "main", limit: VCS_COMMIT_GRAPH_MAX_LIMIT }),
+      ),
+    ).toBe(true);
+    expect(
       Exit.isSuccess(decodePayload({ cwd: "/repo", refName: "main", limit: 100, cursor: 0 })),
     ).toBe(true);
     expect(
