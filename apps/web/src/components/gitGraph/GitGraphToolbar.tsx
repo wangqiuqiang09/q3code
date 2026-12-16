@@ -62,7 +62,10 @@ export function GitGraphToolbar({
   const [query, setQuery] = useState("");
   const [pendingRef, setPendingRef] = useState<string | null>(null);
   const [isSwitchingRef, setIsSwitchingRef] = useState(false);
-  const branchRefState = usePaginatedBranches({ environmentId, cwd, query: null }, messages);
+  const branchRefState = usePaginatedBranches(
+    { environmentId, cwd, query: null, refKind: "local" },
+    messages,
+  );
   const selectedProject =
     projects.find((project) => gitGraphProjectKey(project) === selectedProjectKey) ?? null;
   const localRefs = branchRefState.refs.filter((ref) => ref.isRemote !== true);

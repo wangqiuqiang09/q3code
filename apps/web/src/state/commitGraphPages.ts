@@ -70,21 +70,44 @@ export function useCommitGraphPages(target: CommitGraphTarget) {
     return value === null ? [] : [value];
   });
   const merged = values.length === 0 ? EMPTY_COMMIT_GRAPH_PAGES : mergeCommitGraphPages(values);
-  const failed = results.find((result) => result._tag === "Failure");
+  const firstPageFailed = results[0]?._tag === "Failure" ? results[0] : null;
+  const failedPageIndex = results.findIndex(
+    (result, index) => index > 0 && result._tag === "Failure",
+  );
+  const failedNextPage = failedPageIndex === -1 ? null : results[failedPageIndex];
   const isPending = results.some((result) => result.waiting);
-  const isLoadingFirstPage = values.length === 0 && isPending && failed === undefined;
+  const isLoadingFirstPage = values.length === 0 && isPending && firstPageFailed === null;
   const isFetchingNextPage =
     results.length > 1 && results.at(-1)?.waiting === true && values.length > 0;
   const error =
-    failed?._tag === "Failure"
-      ? (errorDisplayMessage(Cause.squash(failed.cause), resolve) ??
+    firstPageFailed?._tag === "Failure"
+      ? (errorDisplayMessage(Cause.squash(firstPageFailed.cause), resolve) ??
         resolve(msg("Failed to load the commit graph.")))
       : null;
-  const refresh = () => {
-    setPagination({ targetKey, cursors: INITIAL_COMMIT_GRAPH_CURSORS });
-    if (targetKey !== null) {
-      appAtomRegistry.refresh(commitGraphPageAtom(targetKey, undefined));
+  const nextPageError =
+    failedNextPage?._tag === "Failure"
+      ? (errorDisplayMessage(Cause.squash(failedNextPage.cause), resolve) ??
+        resolve(msg("Failed to load the commit graph.")))
+      : null;
+  const refresh = (refNameOverride?: string | null) => {
+    const key =
+      refNameOverride === undefined
+        ? targetKey
+        : commitGraphTargetKey({ ...target, refName: refNameOverride });
+    setPagination({ targetKey: key, cursors: INITIAL_COMMIT_GRAPH_CURSORS });
+    if (key !== null) {
+      appAtomRegistry.refresh(commitGraphPageAtom(key, undefined));
     }
+  };
+  const retryNextPage = () => {
+    if (targetKey === null || failedPageIndex === -1) {
+      return;
+    }
+    const cursor = cursors[failedPageIndex];
+    if (cursor === undefined) {
+      return;
+    }
+    appAtomRegistry.refresh(commitGraphPageAtom(targetKey, cursor));
   };
   const nextCursor = merged.nextCursor;
   const loadNext = () => {
@@ -95,7 +118,7 @@ export function useCommitGraphPages(target: CommitGraphTarget) {
       const currentCursors =
         current.targetKey === targetKey ? current.cursors : INITIAL_COMMIT_GRAPH_CURSORS;
       return currentCursors.includes(nextCursor)
-        ? { targetKey, cursors: currentCursors }
+        ? current
         : { targetKey, cursors: [...currentCursors, nextCursor] };
     });
   };
@@ -105,10 +128,12 @@ export function useCommitGraphPages(target: CommitGraphTarget) {
     nextCursor,
     truncated: merged.truncated,
     error,
+    nextPageError,
     isPending,
     isLoadingFirstPage,
     isFetchingNextPage,
     refresh,
+    retryNextPage,
     loadNext,
   };
 }

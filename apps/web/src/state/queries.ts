@@ -22,7 +22,11 @@ import {
 } from "@t3tools/contracts";
 import { messageSearchTokens } from "@t3tools/shared/paletteSearch";
 import { normalizeThreadSearchQuery } from "@t3tools/shared/String";
-import { mergeBranchRefPages, type VcsRefTarget } from "@t3tools/client-runtime/state/vcs";
+import {
+  mergeBranchRefPages,
+  vcsRefTargetKey,
+  type VcsRefTarget,
+} from "@t3tools/client-runtime/state/vcs";
 import type {
   EnvironmentId,
   OrchestrationV2GetTurnItemResult,
@@ -228,12 +232,18 @@ export function useThreadSearch(
 }
 
 function vcsRefPageAtom(targetKey: string, cursor: number | undefined) {
-  const [environmentId, cwd, query] = JSON.parse(targetKey) as [EnvironmentId, string, string];
+  const [environmentId, cwd, query, refKind] = JSON.parse(targetKey) as [
+    EnvironmentId,
+    string,
+    string,
+    VcsRefTarget["refKind"] | null,
+  ];
   return vcsEnvironment.listRefs({
     environmentId,
     input: {
       cwd,
       ...(query.length > 0 ? { query } : {}),
+      ...(refKind === null || refKind === undefined ? {} : { refKind }),
       ...(cursor === undefined ? {} : { cursor }),
       limit: VCS_REF_LIST_LIMIT,
     },
@@ -263,10 +273,14 @@ export function usePaginatedBranches(target: VcsRefTarget, providedResolve?: Mes
     targetKey: null,
     cursors: INITIAL_BRANCH_CURSORS,
   });
-  const { environmentId, cwd } = target;
+  const { environmentId, cwd, refKind } = target;
   const query = trimAsciiWhitespace(target.query ?? "");
-  const targetKey =
-    environmentId !== null && cwd !== null ? JSON.stringify([environmentId, cwd, query]) : null;
+  const targetKey = vcsRefTargetKey({
+    environmentId,
+    cwd,
+    query,
+    ...(refKind === undefined ? {} : { refKind }),
+  });
   const cursors = pagination.targetKey === targetKey ? pagination.cursors : INITIAL_BRANCH_CURSORS;
   const pagesKey = targetKey === null ? null : JSON.stringify([targetKey, cursors]);
   const results = useAtomValue(

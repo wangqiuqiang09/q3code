@@ -8,9 +8,21 @@ export interface VcsRefTarget {
   readonly environmentId: EnvironmentId | null;
   readonly cwd: string | null;
   readonly query?: string | null;
+  readonly refKind?: "all" | "local" | "remote";
 }
 
 export type VcsRef = ContractVcsRef;
+
+export function vcsRefTargetKey(target: {
+  readonly environmentId: EnvironmentId | null;
+  readonly cwd: string | null;
+  readonly query: string;
+  readonly refKind?: "all" | "local" | "remote";
+}): string | null {
+  return target.environmentId === null || target.cwd === null
+    ? null
+    : JSON.stringify([target.environmentId, target.cwd, target.query, target.refKind ?? null]);
+}
 
 export function mergeBranchRefPages(pages: ReadonlyArray<VcsListRefsResult>) {
   const refs = new Map<string, VcsRef>();

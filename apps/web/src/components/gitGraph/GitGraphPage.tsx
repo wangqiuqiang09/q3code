@@ -1,7 +1,7 @@
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/models";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { T } from "gt-react";
-import { useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { useProjects } from "../../state/entities";
 import { useEnvironments } from "../../state/environments";
@@ -67,14 +67,28 @@ function GitGraphProjectView({
   const environmentId = project.environmentId;
   const cwd = project.workspaceRoot;
   const statusQuery = useEnvironmentQuery(vcsEnvironment.status({ environmentId, input: { cwd } }));
-  const currentRefName = refName ?? (statusQuery.data?.isRepo ? statusQuery.data.refName : null);
+  const statusRefName = statusQuery.data?.isRepo ? statusQuery.data.refName : null;
+  const currentRefName = refName ?? statusRefName;
+  const isStatusLoading =
+    statusQuery.isPending && statusQuery.data === null && statusQuery.error === null;
   const commitGraph = useCommitGraphPages({ environmentId, cwd, refName: currentRefName });
   const selectedCommit =
     commitGraph.commits.find((commit) => commit.sha === selectedSha) ??
     commitGraph.commits[0] ??
     null;
+  const pendingStatusRefresh = useRef<number | null>(null);
+  const refreshResolvedGraph = useEffectEvent(() => commitGraph.refresh());
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- refreshes the commit graph for the branch resolved by a manual status refresh
+  useEffect(() => {
+    if (pendingStatusRefresh.current === null) return;
+    if (statusQuery.dataUpdatedAt === pendingStatusRefresh.current) return;
+    pendingStatusRefresh.current = null;
+    refreshResolvedGraph();
+  }, [statusQuery.dataUpdatedAt]);
   const handleRefresh = () => {
-    commitGraph.refresh();
+    pendingStatusRefresh.current = statusQuery.dataUpdatedAt;
+    setRefName(null);
+    commitGraph.refresh(statusRefName);
     statusQuery.refresh();
   };
 
@@ -97,12 +111,14 @@ function GitGraphProjectView({
             commits={commitGraph.commits}
             selectedSha={selectedCommit?.sha ?? null}
             onSelect={setSelectedSha}
-            isLoadingFirstPage={commitGraph.isLoadingFirstPage}
+            isLoadingFirstPage={commitGraph.isLoadingFirstPage || isStatusLoading}
             isFetchingNextPage={commitGraph.isFetchingNextPage}
-            error={commitGraph.error}
+            error={statusQuery.error ?? commitGraph.error}
+            nextPageError={commitGraph.nextPageError}
             truncated={commitGraph.truncated}
             hasNextPage={commitGraph.nextCursor !== null}
             onLoadNext={commitGraph.loadNext}
+            onRetryNextPage={commitGraph.retryNextPage}
             onRefresh={handleRefresh}
           />
         </div>
