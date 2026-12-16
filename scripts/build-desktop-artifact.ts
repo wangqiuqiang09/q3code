@@ -3340,6 +3340,8 @@ function collectUnpackedAsarFiles(
 const countPayloadFiles = Effect.fn("desktopArtifact.countPayloadFiles")(function* (root: string) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
+  // Host-native builds generate this directory in afterPack; the budget tracks the packaged payload, not the generated cache.
+  const serverCompileCacheDir = path.join(root, "resources", "server-compile-cache");
   const pendingDirectories = [root];
   let count = 0;
 
@@ -3351,7 +3353,9 @@ const countPayloadFiles = Effect.fn("desktopArtifact.countPayloadFiles")(functio
       const entryPath = path.join(directory, name);
       const kind = yield* resolveEntryType(fs, entryPath, type);
       if (kind === "Directory") {
-        pendingDirectories.push(entryPath);
+        if (entryPath !== serverCompileCacheDir) {
+          pendingDirectories.push(entryPath);
+        }
       } else if (kind === "File") {
         count += 1;
       }
