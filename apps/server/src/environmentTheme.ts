@@ -39,6 +39,7 @@ import * as Scope from "effect/Scope";
 import * as Stream from "effect/Stream";
 import { lock } from "proper-lockfile";
 
+import chatgptAppThemeJson from "./chatgptAppTheme.json" with { type: "json" };
 import * as ServerConfig from "./config.ts";
 import * as ServerSettings from "./serverSettings.ts";
 import { watchDirectoryPath } from "./watchDirectoryReplacements.ts";
@@ -49,7 +50,15 @@ const decodeEnvironmentThemeFileJsonExit = Schema.decodeUnknownExit(
 const encodeEnvironmentThemeFileJson = Schema.encodeEffect(
   fromJsonStringPretty(EnvironmentThemeFile),
 );
+const decodeEnvironmentThemeFile = Schema.decodeUnknownSync(EnvironmentThemeFile);
 const isEnvironmentThemeId = Schema.is(EnvironmentThemeId);
+
+const BUILT_IN_ENVIRONMENT_THEMES: ReadonlyArray<EnvironmentTheme> = [
+  { id: "chatgpt-app", ...decodeEnvironmentThemeFile(chatgptAppThemeJson) },
+];
+export const BUILT_IN_ENVIRONMENT_THEME_IDS: ReadonlySet<string> = new Set(
+  BUILT_IN_ENVIRONMENT_THEMES.map((theme) => theme.id),
+);
 
 const THEME_FILE_SUFFIX = ".json";
 
@@ -292,7 +301,12 @@ export const readPublishedThemes = Effect.fn(function* (
     if (!entry.endsWith(THEME_FILE_SUFFIX)) continue;
     const id = entry.slice(0, -THEME_FILE_SUFFIX.length);
     // Reserved ids shadow built-ins or capture clients that never chose them.
-    if (!isEnvironmentThemeId(id) || UNPUBLISHABLE_THEME_IDS.has(id)) continue;
+    if (
+      !isEnvironmentThemeId(id) ||
+      UNPUBLISHABLE_THEME_IDS.has(id) ||
+      BUILT_IN_ENVIRONMENT_THEME_IDS.has(id)
+    )
+      continue;
 
     // Cap examined files, not accepted themes, to bound work on malformed directories.
     examined += 1;
@@ -360,10 +374,11 @@ const make = Effect.gen(function* () {
 
   const refresh = refreshSemaphore.withPermits(1)(
     Effect.gen(function* () {
-      const themes = yield* readPublishedThemes(
+      const publishedThemes = yield* readPublishedThemes(
         environmentThemesDir,
         Ref.set(pathMissing, true),
       ).pipe(Effect.provideService(FileSystem.FileSystem, fs));
+      const themes = [...BUILT_IN_ENVIRONMENT_THEMES, ...publishedThemes];
       // Compare the whole value so new fields cannot silently miss republishes.
       const [changed, next] = yield* Ref.modify(
         published,
@@ -422,7 +437,7 @@ const make = Effect.gen(function* () {
   /** Callers hold `publishSemaphore`. Succeeds with the effect that undoes this publish. */
 
   const publish = Effect.fnUntraced(function* (themeId: string, file: EnvironmentThemeFile) {
-    if (UNPUBLISHABLE_THEME_IDS.has(themeId)) {
+    if (UNPUBLISHABLE_THEME_IDS.has(themeId) || BUILT_IN_ENVIRONMENT_THEME_IDS.has(themeId)) {
       return yield* new EnvironmentThemeRefusedError({ themeId, problem: INVALID_ID });
     }
     if (!environmentThemeFileHasColors(file)) {

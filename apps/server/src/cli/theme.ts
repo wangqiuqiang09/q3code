@@ -26,6 +26,7 @@ import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as ServerConfig from "../config.ts";
 import {
   acquireThemePublishLock,
+  BUILT_IN_ENVIRONMENT_THEME_IDS,
   EnvironmentThemeRefusedError,
   MAX_THEME_FILE_BYTES,
   readPublishedThemes,
@@ -327,7 +328,11 @@ const publishThemeFile = Effect.fn(function* (input: {
   const fileBasename = path.basename(input.filePath).replace(THEME_JSON_SUFFIX, "");
   const themeId = Option.getOrElse(input.explicitId, () => fileBasename);
   // Match watcher validation so published files will not be skipped.
-  if (!isEnvironmentThemeId(themeId) || UNPUBLISHABLE_THEME_IDS.has(themeId)) {
+  if (
+    !isEnvironmentThemeId(themeId) ||
+    UNPUBLISHABLE_THEME_IDS.has(themeId) ||
+    BUILT_IN_ENVIRONMENT_THEME_IDS.has(themeId)
+  ) {
     return yield* new ThemeFileIdInvalidError({ themeId, filePath: input.filePath });
   }
 
@@ -464,7 +469,11 @@ const publishThemeFile = Effect.fn(function* (input: {
 /** Web and desktop cannot resolve the mobile default, and mobile does not follow this setting. */
 const resolvableThemeIds = Effect.fn(function* (themesDir: string) {
   const published = yield* readPublishedThemes(themesDir);
-  return [...BUILT_IN_THEME_IDS, ...published.map((theme) => theme.id)].toSorted();
+  return [
+    ...BUILT_IN_THEME_IDS,
+    ...BUILT_IN_ENVIRONMENT_THEME_IDS,
+    ...published.map((theme) => theme.id),
+  ].toSorted();
 });
 
 const themeSetCommand = Command.make("set", {
@@ -580,6 +589,9 @@ const themeShowCommand = Command.make("show", { baseDir: baseDirFlag }).pipe(
         defaultTheme === null
           ? "Environment theme: not set.\n"
           : `Environment theme: "${defaultTheme}".\n`,
+      );
+      yield* Console.log(
+        `Built-in environment themes: ${[...BUILT_IN_ENVIRONMENT_THEME_IDS].join(", ")}.\n`,
       );
       yield* Console.log(
         published.length === 0

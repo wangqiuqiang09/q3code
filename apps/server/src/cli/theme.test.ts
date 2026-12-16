@@ -106,6 +106,25 @@ describe("t3 theme", () => {
     }),
   );
 
+  it.effect("sets the built-in ChatGPT theme and rejects publishing over it", () =>
+    Effect.gen(function* () {
+      const baseDir = makeBaseDir();
+      yield* runCli(["theme", "set", "chatgpt-app", "--base-dir", baseDir]);
+      assert.equal(readSettings(baseDir).defaultTheme, "chatgpt-app");
+
+      const themeFile = NodePath.join(baseDir, "chatgpt-app.json");
+      NodeFS.writeFileSync(themeFile, NIGHTFALL_THEME_JSON);
+      const failure = yield* runCli(["theme", "set", themeFile, "--base-dir", baseDir]).pipe(
+        Effect.flip,
+      );
+      assert.include(String(failure), "not a valid theme id");
+      assert.equal(
+        NodeFS.existsSync(NodePath.join(baseDir, "userdata", "themes", "chatgpt-app.json")),
+        false,
+      );
+    }),
+  );
+
   it.effect.skipIf(windowsHost)("restores the previous theme when a re-publish fails to set", () =>
     Effect.gen(function* () {
       const baseDir = makeBaseDir();

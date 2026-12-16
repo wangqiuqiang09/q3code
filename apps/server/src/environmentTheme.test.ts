@@ -112,12 +112,12 @@ describe("environment theme", () => {
           path.join(environmentThemesDir, "shared-light.json"),
           encodeThemeFile(SHARED_THEME),
         );
-        assert.equal((yield* currentThemes).length, 2);
+        assert.equal((yield* currentThemes).length, 3);
 
         yield* fs.remove(path.join(environmentThemesDir, "nightfall.json"));
         assert.deepEqual(
           (yield* currentThemes).map((theme) => theme.id),
-          ["shared-light"],
+          ["chatgpt-app", "shared-light"],
         );
       }),
     ),
@@ -142,13 +142,13 @@ describe("environment theme", () => {
         ).pipe(Effect.forkScoped);
         assert.deepEqual(
           (yield* Queue.take(seen)).map((theme) => theme.id),
-          ["nightfall", "shared-light"],
+          ["chatgpt-app", "nightfall", "shared-light"],
         );
         yield* fs.remove(path.join(environmentThemesDir, "nightfall.json"));
         yield* currentThemes;
         assert.deepEqual(
           (yield* Queue.take(seen)).map((theme) => theme.id),
-          ["shared-light"],
+          ["chatgpt-app", "shared-light"],
         );
       }),
     ),
@@ -171,7 +171,7 @@ describe("environment theme", () => {
       Effect.gen(function* () {
         assert.deepEqual(
           (yield* currentThemes).map((theme) => theme.id),
-          ["nightfall", "notepad"],
+          ["chatgpt-app", "nightfall", "notepad"],
         );
       }),
     ),
@@ -187,7 +187,10 @@ describe("environment theme", () => {
         const css =
           "/* from url(https://example.com/guide) */ [data-chat-header] { border-bottom: 1px solid red; }";
         yield* themes.apply({ themeId: "agent-look", theme: { ...NIGHTFALL_THEME, css } });
-        assert.deepEqual(yield* themes.current, [{ id: "agent-look", ...NIGHTFALL_THEME, css }]);
+        assert.deepEqual(
+          (yield* themes.current).filter((theme) => theme.id !== "chatgpt-app"),
+          [{ id: "agent-look", ...NIGHTFALL_THEME, css }],
+        );
 
         const leaky = yield* themes
           .apply({
@@ -211,7 +214,7 @@ describe("environment theme", () => {
 
         assert.deepEqual(
           (yield* themes.current).map((theme) => theme.id),
-          ["agent-look"],
+          ["chatgpt-app", "agent-look"],
         );
         // Only a theme that was published or already exists becomes the environment theme.
         assert.deepEqual(selected, [
@@ -238,4 +241,31 @@ describe("environment theme", () => {
       { selected },
     );
   });
+
+  it.effect("serves the built-in ChatGPT theme and refuses to replace it", () =>
+    withEnvironmentThemes(
+      {
+        "chatgpt-app.json": encodeThemeFile(NIGHTFALL_THEME),
+        "nightfall.json": encodeThemeFile(NIGHTFALL_THEME),
+      },
+      Effect.gen(function* () {
+        const themes = yield* EnvironmentTheme.EnvironmentThemeService;
+        assert.deepEqual(
+          (yield* themes.current).map((theme) => theme.id),
+          ["chatgpt-app", "nightfall"],
+        );
+        const { theme } = yield* themes.read("chatgpt-app");
+        assert.equal(theme?.name, "ChatGPT App");
+        assert.equal(theme?.appearance, "light");
+        assert.equal(theme?.variants?.dark?.canvas, "#212121");
+        assert.include(theme?.css ?? "", "t3e-composer");
+
+        yield* themes.apply({ themeId: "chatgpt-app" });
+        const replaced = yield* themes
+          .apply({ themeId: "chatgpt-app", theme: NIGHTFALL_THEME })
+          .pipe(Effect.flip);
+        assert.match(replaced.message, /not a valid theme id/);
+      }),
+    ),
+  );
 });
