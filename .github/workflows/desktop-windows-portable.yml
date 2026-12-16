@@ -1,12 +1,16 @@
 # Manual Windows portable build: one unsigned, install-free T3-Code-<version>-x64.exe
-# uploaded as a workflow artifact. Nothing is published.
+# uploaded as a workflow artifact. Nothing is published. GitHub only registers
+# workflow_dispatch on the default branch, so pushing a portable-* tag is what
+# starts a build.
 #
-#   gh workflow run desktop-windows-portable.yml --ref <branch>
+#   git tag portable-x64 <commit> && git push origin portable-x64
 #   gh run watch && gh run download -n t3-code-windows-portable-x64
 name: Desktop Windows Portable
 
 on:
-  workflow_dispatch:
+  push:
+    tags:
+      - "portable-*"
 
 permissions:
   contents: read
