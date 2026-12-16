@@ -7782,6 +7782,11 @@
     ["account"],
     " · inga projekt länkade än. Länka ett till ett Jira-projekt för att lista dess ärenden."
   ],
+  "fa13c075e35bf8da": [
+    "Ansluten som ",
+    ["account"],
+    " · inga projekt länkade än. Länka ett till ett ONES-team för att lista dess ärenden."
+  ],
   "38eeb45ad3f80152": [
     [
       "count",

@@ -3377,6 +3377,11 @@
     ["account"],
     " · aún no hay proyectos vinculados. Vincula uno a un proyecto de Jira para listar sus issues."
   ],
+  "fa13c075e35bf8da": [
+    "Conectado como ",
+    ["account"],
+    " · aún no hay proyectos vinculados. Vincula uno a un equipo de ONES para listar sus issues."
+  ],
   "38eeb45ad3f80152": [
     [
       "count",
@@ -21302,7 +21307,7 @@
   "c20dc0afc7217fec": "pull automático rama predeterminada checkout actual fast forward upstream",
   "28245cf117e2dba3": "Método de merge predeterminado",
   "05687ad16a38bd2d": "pull request fusionar squash rebase último seleccionado",
-  "8741aa00df2aae1a": "linear jira issues gestor equipo clave api conectar vincular proyecto",
+  "6b3784ba81f4824b": "linear jira ones issues gestor equipo clave api conectar vincular proyecto",
   "c3b53d05717c10dd": "Control de versiones",
   "21eb8942d936fa12": "Intervalo de git fetch",
   "ae890328c0aa7f00": "automático remoto rama actualizar segundo plano credenciales llaves de seguridad segundos desactivado",

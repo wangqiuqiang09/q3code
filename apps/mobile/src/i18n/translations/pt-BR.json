@@ -7837,6 +7837,11 @@
     ["account"],
     " · nenhum projeto vinculado ainda. Vincule um a um projeto do Jira para listar as issues dele."
   ],
+  "fa13c075e35bf8da": [
+    "Conectado como ",
+    ["account"],
+    " · nenhum projeto vinculado ainda. Vincule um a uma equipe do ONES para listar as issues dele."
+  ],
   "38eeb45ad3f80152": [
     [
       "count",

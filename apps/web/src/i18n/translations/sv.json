@@ -3352,6 +3352,11 @@
     ["account"],
     " · inga projekt länkade än. Länka ett till ett Jira-projekt för att lista dess ärenden."
   ],
+  "fa13c075e35bf8da": [
+    "Ansluten som ",
+    ["account"],
+    " · inga projekt länkade än. Länka ett till ett ONES-team för att lista dess ärenden."
+  ],
   "38eeb45ad3f80152": [
     [
       "count",
@@ -21207,7 +21212,7 @@
   "c20dc0afc7217fec": "automatisk pull standardgren aktuell utcheckning fast-forward upstream",
   "28245cf117e2dba3": "Standardmetod för merge",
   "05687ad16a38bd2d": "pull request merge squash rebase senast vald",
-  "8741aa00df2aae1a": "linear jira ärenden ärendehanterare team api-nyckel anslut koppla projekt issues",
+  "6b3784ba81f4824b": "linear jira ones ärenden ärendehanterare team api-nyckel anslut koppla projekt issues",
   "c3b53d05717c10dd": "Versionshantering",
   "21eb8942d936fa12": "Intervall för Git-fetch",
   "ae890328c0aa7f00": "automatisk fjärrgren uppdatera bakgrund autentiseringsuppgifter säkerhetsnycklar sekunder av fetch",

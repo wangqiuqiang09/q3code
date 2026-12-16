@@ -7896,6 +7896,11 @@
     ["account"],
     " · aucun projet associé pour l’instant. Associez-en un à un projet Jira pour lister ses tickets."
   ],
+  "fa13c075e35bf8da": [
+    "Connecté en tant que ",
+    ["account"],
+    " · aucun projet associé pour l’instant. Associez-en un à une équipe ONES pour lister ses tickets."
+  ],
   "38eeb45ad3f80152": [
     [
       "count",

@@ -142,6 +142,7 @@ export function issueTrackerSummary(
         [
           msg`Connected as ${{ account: tracker.account }} · no projects linked yet. Link one to a Linear team to list its issues.`,
           msg`Connected as ${{ account: tracker.account }} · no projects linked yet. Link one to a Jira project to list its issues.`,
+          msg`Connected as ${{ account: tracker.account }} · no projects linked yet. Link one to a ONES team to list its issues.`,
         ],
         resolve,
       )
