@@ -343,7 +343,7 @@ export const make: Effect.Effect<StandaloneIssueTrackerApi, never, OnesApi.OnesA
         const comments = page.comments.map(toComment);
         return {
           ...fromIssue(issue, origin, input.scope, comments.length),
-          body: issue.descriptionText,
+          body: issue.descriptionText ?? "",
           viewer,
           viewerPermissions: {
             setState: workflows.length > 0,

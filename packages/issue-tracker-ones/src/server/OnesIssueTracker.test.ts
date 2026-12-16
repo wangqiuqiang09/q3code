@@ -271,6 +271,27 @@ describe("OnesIssueTracker", () => {
     }),
   );
 
+  it.effect("reads an issue detail when the empty description field is omitted", () =>
+    Effect.gen(function* () {
+      const { descriptionText: _omitted, ...issueWithoutDescription } = issueFixture.data;
+      const answers: Readonly<Record<string, OnesTestAnswer>> = {
+        ...baseAnswers(),
+        [`GET ${ISSUE_PATH}`]: (request) => {
+          const action = request.query.get("action");
+          if (action === "executableWorkflow") return workflowsFixture;
+          return { result: "SUCCESS", data: issueWithoutDescription };
+        },
+      };
+      const server = yield* startOnesTestServer(answers);
+      const tracker = yield* makeTracker(server.origin);
+
+      const detail = yield* tracker.getIssue(issueTarget);
+
+      expect(detail.displayKey).toBe("OPTX-145");
+      expect(detail.body).toBe("");
+    }),
+  );
+
   it.effect("reads an issue detail with its conversation, states and viewer", () =>
     Effect.gen(function* () {
       const server = yield* startOnesTestServer(baseAnswers());

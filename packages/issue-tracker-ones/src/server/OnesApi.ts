@@ -77,7 +77,7 @@ const Issue = Schema.Struct({
   id: Schema.String,
   displayId: Schema.String,
   title: Schema.String,
-  descriptionText: Schema.String,
+  descriptionText: Schema.optional(Schema.String),
   createTime: Schema.Number,
   serverUpdateStamp: Schema.Number,
   status: IssueStatus,
