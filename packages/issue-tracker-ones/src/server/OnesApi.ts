@@ -324,6 +324,7 @@ export const make = Effect.gen(function* () {
   ) {
     const items: A[] = [];
     const seen = new Set<string>();
+    const seenCursors = new Set<string>();
     let cursor: string | undefined = undefined;
     while (true) {
       const page: {
@@ -339,6 +340,8 @@ export const make = Effect.gen(function* () {
       if (page.pageInfo.hasNextPage !== true || typeof next !== "string" || next.length === 0) {
         return items;
       }
+      if (seenCursors.has(next)) return items;
+      seenCursors.add(next);
       cursor = next;
     }
   });

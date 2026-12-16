@@ -254,6 +254,33 @@ describe("OnesApi", () => {
     }),
   );
 
+  it.effect("stops paging issue fields when the next cursor repeats the current cursor", () =>
+    Effect.gen(function* () {
+      const server = yield* startOnesTestServer({
+        "GET /openapi/v2/project/searchIssueFields": (request) => ({
+          result: "SUCCESS",
+          data: {
+            list: [
+              request.query.get("cursor") === "repeat"
+                ? { id: "field_2", name: "Second", fieldType: "text" }
+                : { id: "field_1", name: "First", fieldType: "text" },
+            ],
+            pageInfo: { hasNextPage: true, endCursor: "repeat" },
+          },
+        }),
+      });
+      const api = yield* makeApi(server.origin);
+      const fields = yield* api.issueFields({ teamId: TEAM });
+      expect(fields).toEqual([
+        { id: "field_1", name: "First", fieldType: "text" },
+        { id: "field_2", name: "Second", fieldType: "text" },
+      ]);
+      expect(server.requests).toHaveLength(2);
+      expect(server.requests[0]?.query.get("cursor")).toBeNull();
+      expect(server.requests[1]?.query.get("cursor")).toBe("repeat");
+    }),
+  );
+
   it.effect("reads issue statuses and their names from the fixture", () =>
     Effect.gen(function* () {
       const server = yield* startOnesTestServer({
