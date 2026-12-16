@@ -33,7 +33,7 @@ export function GitGraphPage() {
 
   if (selectedProject === null) {
     return (
-      <div className="flex h-full min-h-0 items-center justify-center p-4 text-sm text-muted-foreground">
+      <div className="flex min-h-0 min-w-0 flex-1 items-center justify-center p-4 text-sm text-muted-foreground">
         <T>No projects to show.</T>
       </div>
     );
@@ -79,7 +79,7 @@ function GitGraphProjectView({
   };
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
       <GitGraphToolbar
         projects={projects}
         selectedProjectKey={selectedProjectKey}
@@ -92,7 +92,7 @@ function GitGraphProjectView({
         isRefreshing={commitGraph.isPending}
       />
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-        <div className="flex min-h-0 flex-col lg:w-[44%] lg:min-w-[380px] lg:border-r">
+        <div className="flex min-h-0 flex-1 flex-col lg:flex-none lg:w-[44%] lg:min-w-[380px] lg:border-r">
           <CommitGraphList
             commits={commitGraph.commits}
             selectedSha={selectedCommit?.sha ?? null}
