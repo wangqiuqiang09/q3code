@@ -177,7 +177,14 @@ export const make: Effect.Effect<StandaloneIssueTrackerApi, never, OnesApi.OnesA
       lookup: (teamId: string) => ones.issueFields({ teamId }).pipe(Effect.map(findIssueFieldIds)),
     });
 
+    const statusCache = yield* Cache.make({
+      capacity: 16,
+      timeToLive: Duration.minutes(10),
+      lookup: (teamId: string) => ones.issueStatuses({ teamId }),
+    });
+
     const fieldsFor = (teamId: string) => Cache.get(fieldCache, teamId);
+    const statusesFor = (teamId: string) => Cache.get(statusCache, teamId);
 
     const currentUser = (
       teamId: string,
@@ -279,7 +286,7 @@ export const make: Effect.Effect<StandaloneIssueTrackerApi, never, OnesApi.OnesA
         const statusIds =
           input.state === "all"
             ? { open: [], closed: [] }
-            : yield* ones.issueStatuses({ teamId: input.scope }).pipe(
+            : yield* statusesFor(input.scope).pipe(
                 Effect.map((statuses) => ({
                   open: statuses
                     .filter(
@@ -325,7 +332,7 @@ export const make: Effect.Effect<StandaloneIssueTrackerApi, never, OnesApi.OnesA
             ones.issue({ teamId: input.scope, issueId: input.key }),
             ones.comments({ teamId: input.scope, issueId: input.key }),
             ones.executableWorkflows({ teamId: input.scope, issueId: input.key }),
-            ones.issueStatuses({ teamId: input.scope }),
+            statusesFor(input.scope),
             fieldsFor(input.scope).pipe(
               Effect.flatMap((fields) =>
                 fields === null
@@ -378,7 +385,7 @@ export const make: Effect.Effect<StandaloneIssueTrackerApi, never, OnesApi.OnesA
           [
             ones.issue({ teamId: input.scope, issueId: input.key }),
             ones.executableWorkflows({ teamId: input.scope, issueId: input.key }),
-            ones.issueStatuses({ teamId: input.scope }),
+            statusesFor(input.scope),
           ],
           { concurrency: 3 },
         );

@@ -238,6 +238,49 @@ describe("OnesIssueTracker", () => {
     }),
   );
 
+  it.effect("caches team statuses across listing, detail and state changes", () =>
+    Effect.gen(function* () {
+      const server = yield* startOnesTestServer(baseAnswers());
+      const tracker = yield* makeTracker(server.origin);
+
+      yield* tracker.listIssues({
+        ...target,
+        involvement: "all",
+        state: "open",
+        sort: "updated",
+        limit: 20,
+      });
+      yield* tracker.getIssue(issueTarget);
+      yield* tracker.setState!({ ...issueTarget, state: "已验证" });
+
+      const statusRequests = server.requests.filter(
+        (request) => request.path === "/openapi/v2/project/issueStatuses",
+      );
+      expect(statusRequests).toHaveLength(1);
+      expect(statusRequests[0]?.query.get("teamID")).toBe(TEAM);
+    }),
+  );
+
+  it.effect("skips the statuses request when listing every state", () =>
+    Effect.gen(function* () {
+      const server = yield* startOnesTestServer(baseAnswers());
+      const tracker = yield* makeTracker(server.origin);
+
+      yield* tracker.listIssues({
+        ...target,
+        involvement: "all",
+        state: "all",
+        sort: "updated",
+        limit: 20,
+      });
+
+      const statusRequests = server.requests.filter(
+        (request) => request.path === "/openapi/v2/project/issueStatuses",
+      );
+      expect(statusRequests).toHaveLength(0);
+    }),
+  );
+
   it.effect("rejects the mentioned involvement without querying ONESQL", () =>
     Effect.gen(function* () {
       const server = yield* startOnesTestServer(baseAnswers());

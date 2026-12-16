@@ -77,6 +77,12 @@ function knownTrackerSentence(
   return known === undefined ? english : resolve(known);
 }
 
+const VOWEL_INITIAL = /^[aeiou]/i;
+
+function indefiniteArticle(name: string): "a" | "an" {
+  return VOWEL_INITIAL.test(name.trimStart()) ? "an" : "a";
+}
+
 const SERVER_TRACKER_DETAILS = [msg("Issues cannot be browsed for this host yet.")];
 
 /** A tracker's `detail` from the issue list, translated when it is a fixed server line. */
@@ -138,11 +144,11 @@ export function issueTrackerSummary(
   ).length;
   return linked === 0
     ? knownTrackerSentence(
-        `Connected as ${tracker.account} · no projects linked yet. Link one to a ${tracker.displayName} ${tracker.scopeNoun} to list its issues.`,
+        `Connected as ${tracker.account} · no projects linked yet. Link one to ${indefiniteArticle(tracker.displayName)} ${tracker.displayName} ${tracker.scopeNoun} to list its issues.`,
         [
           msg`Connected as ${{ account: tracker.account }} · no projects linked yet. Link one to a Linear team to list its issues.`,
           msg`Connected as ${{ account: tracker.account }} · no projects linked yet. Link one to a Jira project to list its issues.`,
-          msg`Connected as ${{ account: tracker.account }} · no projects linked yet. Link one to a ONES team to list its issues.`,
+          msg`Connected as ${{ account: tracker.account }} · no projects linked yet. Link one to an ONES team to list its issues.`,
         ],
         resolve,
       )
