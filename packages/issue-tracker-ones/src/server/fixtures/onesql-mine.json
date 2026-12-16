@@ -1,0 +1,61 @@
+{
+  "result": "SUCCESS",
+  "data": {
+    "data": [
+      {
+        "type": "item",
+        "item": {
+          "field001": "Sanitized issue title 1",
+          "field003": {
+            "name": "User 2",
+            "uuid": "user_2"
+          },
+          "field004": {
+            "name": "User 1",
+            "uuid": "user_1"
+          },
+          "field005": {
+            "category": "in_progress",
+            "name": "进行中"
+          },
+          "field009": 1795051640659,
+          "field010": 1797236428422,
+          "field903": "XP0AG-78",
+          "uuid": "i000000000000001"
+        }
+      },
+      {
+        "type": "item",
+        "item": {
+          "field001": "Sanitized issue title 2",
+          "field003": {
+            "name": "User 2",
+            "uuid": "user_2"
+          },
+          "field004": {
+            "name": "User 1",
+            "uuid": "user_1"
+          },
+          "field005": {
+            "category": "done",
+            "name": "已完成"
+          },
+          "field009": 1795051640653,
+          "field010": 1796697738119,
+          "field903": "XP0AG-72",
+          "uuid": "i000000000000002"
+        }
+      }
+    ],
+    "page_info": {
+      "has_next_page": true,
+      "start_cursor": "cursor-mine-1-start",
+      "end_cursor": "cursor-mine-1-end",
+      "page_count": 2,
+      "total_count": 5,
+      "start_pos": 0,
+      "end_pos": 2
+    }
+  },
+  "error_code": ""
+}

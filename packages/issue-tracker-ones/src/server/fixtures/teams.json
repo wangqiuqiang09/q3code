@@ -1,0 +1,14 @@
+{
+  "result": "SUCCESS",
+  "data": {
+    "teams": [
+      {
+        "createTime": 1780053165158898,
+        "id": "Kb9oqyYU",
+        "name": "Example Team 1",
+        "owner": "u0000001",
+        "status": 1
+      }
+    ]
+  }
+}

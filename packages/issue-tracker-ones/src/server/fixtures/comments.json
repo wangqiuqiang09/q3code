@@ -1,0 +1,41 @@
+{
+  "result": "SUCCESS",
+  "data": [
+    {
+      "createTime": 1797305795815343,
+      "id": "c0000001",
+      "owner": {
+        "id": "u0000002",
+        "name": "User 2"
+      },
+      "text": "Sanitized comment 1."
+    },
+    {
+      "createTime": 1797305704726824,
+      "id": "c0000002",
+      "owner": {
+        "id": "u0000002",
+        "name": "User 2"
+      },
+      "text": "Sanitized comment 2."
+    },
+    {
+      "createTime": 1797305635453941,
+      "id": "c0000003",
+      "owner": {
+        "id": "u0000002",
+        "name": "User 2"
+      },
+      "text": "Sanitized comment 3."
+    },
+    {
+      "createTime": 1797305626878431,
+      "id": "c0000004",
+      "owner": {
+        "id": "u0000002",
+        "name": "User 2"
+      },
+      "text": "Sanitized comment 4."
+    }
+  ]
+}

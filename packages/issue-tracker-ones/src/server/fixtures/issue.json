@@ -1,0 +1,119 @@
+{
+  "result": "SUCCESS",
+  "data": {
+    "assignee": {
+      "id": "u0000001",
+      "name": "User 1"
+    },
+    "attachments": [
+      {
+        "createTime": 1797247649373403,
+        "id": "a0000001",
+        "name": "attachment-1.bin"
+      },
+      {
+        "createTime": 1797305253296809,
+        "id": "a0000002",
+        "name": "attachment-2.bin"
+      },
+      {
+        "createTime": 1797305655695625,
+        "id": "a0000003",
+        "name": "attachment-3.bin"
+      },
+      {
+        "createTime": 1797305784020255,
+        "id": "a0000004",
+        "name": "attachment-4.bin"
+      }
+    ],
+    "createTime": 1797247649306000,
+    "creator": {
+      "id": "u0000001",
+      "name": "User 1"
+    },
+    "defectType": {
+      "id": "An8Bo6Sv",
+      "value": "Option"
+    },
+    "description": "<!--version:1797247649385--><!doctype html><html><head><meta charset=\"utf-8\"><ones-editor-doc data-source=\"ones\"></ones-editor-doc><meta name=\"description\" content=\"1\" /></head><body><img data-embed-type=\"image\" data-uuid=\"r00000000000000000000001\" src=\"attachment://sanitized\">\n<p><br></p></body></html>",
+    "descriptionText": "Sanitized description text.",
+    "displayId": "OPTX-145",
+    "dueDate": null,
+    "estimateVariance": 0,
+    "fieldValues": [
+      {
+        "fieldID": "PBXnX5mD",
+        "type": 1,
+        "value": "v0000000"
+      },
+      {
+        "fieldID": "YDztYk6m",
+        "type": 41,
+        "value": 1
+      }
+    ],
+    "historyDisplayIds": [],
+    "id": "i000000000000000",
+    "issueType": {
+      "id": "36abrRE9",
+      "name": "Issue type"
+    },
+    "number": 145,
+    "parent": {
+      "id": "",
+      "name": null
+    },
+    "planEndDate": null,
+    "planStartDate": null,
+    "priority": {
+      "id": "3V39yDDr",
+      "name": "Priority"
+    },
+    "progress": null,
+    "project": {
+      "id": "p000000000000000",
+      "name": "Project 1"
+    },
+    "serverUpdateStamp": 1797305808130000,
+    "severityLevel": {
+      "id": "Bb66hmgr",
+      "value": "Option"
+    },
+    "sprint": {
+      "id": "",
+      "name": null
+    },
+    "status": {
+      "category": "in_progress",
+      "id": "VXPHWboV",
+      "name": "待验证"
+    },
+    "subIssueCount": 0,
+    "subIssueDoneCount": 0,
+    "subIssueType": {
+      "id": "",
+      "name": null
+    },
+    "subIssues": [],
+    "timeEstimatedHour": 0,
+    "timeProgress": 0,
+    "timeRemainingHour": 0,
+    "timeSpentHour": 0,
+    "title": "Sanitized issue title",
+    "totalEstimateVariance": 0,
+    "totalTimeEstimatedHour": 0,
+    "totalTimeProgress": 0,
+    "totalTimeRemainingHour": 0,
+    "watchers": [
+      {
+        "id": "u0000001",
+        "name": "User 1"
+      },
+      {
+        "id": "u0000002",
+        "name": "User 2"
+      }
+    ]
+  }
+}
