@@ -19,6 +19,7 @@ import { CommitDetailPanel } from "./CommitDetailPanel";
 import { CreateCommitRef } from "./CreateCommitRef";
 import { CommitGraphList } from "./CommitGraphList";
 import { GitGraphScopePicker, type HistoryScope } from "./GitGraphScopePicker";
+import { GraphRepositoryActions } from "./GraphRepositoryActions";
 import { GitGraphToolbar } from "./GitGraphToolbar";
 import { gitGraphProjectKey } from "./gitGraphSearch";
 
@@ -257,6 +258,16 @@ function GitGraphProjectView({
           includeRemote={includeRemote}
           onIncludeRemoteChange={setIncludeRemote}
         />
+        {status !== null ? (
+          <GraphRepositoryActions
+            environmentId={environmentId}
+            cwd={cwd}
+            commit={selectedCommit}
+            headSha={status.headSha}
+            branch={status.refName}
+            onSettled={handleRefresh}
+          />
+        ) : null}
         {headIndex >= 0 ? (
           <Button size="sm" variant="ghost" onClick={() => jumpToIndex(headIndex)}>
             <T>Go to HEAD</T>

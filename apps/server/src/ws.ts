@@ -4858,6 +4858,14 @@ const layerWsRpc = (
               Effect.tap(() => refreshStatusForCwd(input.cwd)),
             ),
           [WS_METHODS.vcsListRefs]: (input) => gitWorkflow.listRefs(input),
+          [WS_METHODS.vcsGraphRepositoryState]: (input) => gitGraph.readState(input.cwd),
+          [WS_METHODS.vcsRunGraphAction]: (input) =>
+            assertCheckoutIdle("GitGraphService.runRepositoryAction", input.cwd).pipe(
+              Effect.andThen(gitGraph.runAction(input)),
+              Effect.ensuring(
+                vcsStatusBroadcaster.refreshAfterCheckout(input.cwd).pipe(Effect.ignore),
+              ),
+            ),
           [WS_METHODS.vcsGetCommitGraph]: (input) => gitGraph.getCommitGraph(input),
           [WS_METHODS.vcsFetchGraphRemotes]: (input) =>
             gitGraph

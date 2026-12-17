@@ -6,7 +6,11 @@ import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as FileSystem from "effect/FileSystem";
 
-import { GitCommandError, type VcsGetCommitGraphResult } from "@t3tools/contracts";
+import {
+  GitCommandError,
+  type VcsGetCommitGraphResult,
+  type VcsGraphAction,
+} from "@t3tools/contracts";
 import * as ServerConfig from "../../config.ts";
 import * as VcsProcess from "../../vcs/VcsProcess.ts";
 import { COMMIT_GRAPH_MAX_OUTPUT_BYTES } from "./commitGraph.ts";
@@ -264,6 +268,117 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("GitGraphService"
       );
       assert.instanceOf(error, GitCommandError);
       assert.equal(error.command, "vcs-route");
+    }).pipe(Effect.scoped, Effect.provide(gitGraphTestLayer)),
+  );
+  it.effect("manages branch names, tags and stashes in a real repository", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const cwd = yield* fs.makeTempDirectoryScoped({ prefix: "t3-graph-actions-" });
+      const driver = yield* GitVcsDriver.GitVcsDriver;
+      const graph = yield* GitGraphService.GitGraphService;
+      const git = (...args: string[]) => runGit(driver, cwd, args);
+      const run = (action: VcsGraphAction) => graph.runAction({ cwd, action });
+      yield* initRepository(driver, cwd);
+      yield* git("config", "user.name", "Fixture");
+      yield* git("config", "user.email", "fixture@example.invalid");
+      yield* commit(driver, cwd, "Base", commitDate(0));
+      const sha = yield* headSha(driver, cwd);
+      yield* branchAt(driver, cwd, "old", sha);
+      const linked = yield* fs.makeTempDirectoryScoped({ prefix: "t3-graph-linked-" });
+      yield* git("worktree", "add", linked, "old");
+      const blocked = yield* Effect.flip(
+        run({ kind: "rename-branch", ref: "old", name: "renamed" }),
+      );
+      assert.include(blocked.detail, "another worktree");
+      yield* git("worktree", "remove", linked);
+      yield* run({ kind: "rename-branch", ref: "old", name: "renamed" });
+      assert.equal((yield* git("rev-parse", "refs/heads/renamed")).stdout.trim(), sha);
+      yield* run({ kind: "delete-branch", ref: "renamed" });
+      assert.equal((yield* git("branch", "--list", "old", "renamed")).stdout.trim(), "");
+      yield* git("tag", "v1");
+      const bare = `${cwd}/.git/remote.git`;
+      yield* git("init", "--bare", bare);
+      yield* git("remote", "add", "fixture", bare);
+      yield* run({ kind: "push-tag", ref: "v1", remote: "fixture" });
+      assert.include((yield* git("ls-remote", "--tags", "fixture")).stdout, `${sha}\trefs/tags/v1`);
+      yield* run({ kind: "delete-tag", ref: "v1" });
+      assert.equal((yield* git("tag", "--list")).stdout.trim(), "");
+
+      const file = `${cwd}/untracked.txt`;
+      yield* fs.writeFileString(file, "saved");
+      yield* run({ kind: "stash-save", message: "first", includeUntracked: true });
+      assert.isFalse(yield* fs.exists(file));
+      const [first] = (yield* graph.readState(cwd)).stashes;
+      assert.isDefined(first);
+      yield* fs.writeFileString(file, "newer");
+      yield* run({ kind: "stash-save", message: "second", includeUntracked: true });
+      yield* Effect.flip(run({ kind: "stash-drop", selector: first.selector, sha: first.sha }));
+      const [second, older] = (yield* graph.readState(cwd)).stashes;
+      assert.isDefined(second);
+      assert.isDefined(older);
+      yield* run({ kind: "stash-drop", selector: second.selector, sha: second.sha });
+      yield* run({ kind: "stash-apply", selector: first.selector, sha: first.sha });
+      assert.equal(yield* fs.readFileString(file), "saved");
+      yield* fs.remove(file);
+      yield* run({ kind: "stash-pop", selector: first.selector, sha: first.sha });
+      assert.equal(yield* fs.readFileString(file), "saved");
+      assert.deepEqual((yield* graph.readState(cwd)).stashes, []);
+    }).pipe(Effect.scoped, Effect.provide(gitGraphTestLayer)),
+  );
+
+  it.effect("detects conflicts, continues cherry-pick and aborts merge and rebase", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const cwd = yield* fs.makeTempDirectoryScoped({ prefix: "t3-graph-sequences-" });
+      const driver = yield* GitVcsDriver.GitVcsDriver;
+      const graph = yield* GitGraphService.GitGraphService;
+      const git = (...args: string[]) => runGit(driver, cwd, args);
+      const run = (action: VcsGraphAction) => graph.runAction({ cwd, action });
+      const file = `${cwd}/shared.txt`;
+      const change = (content: string) =>
+        Effect.gen(function* () {
+          yield* fs.writeFileString(file, content);
+          yield* git("add", "shared.txt");
+          yield* git("commit", "-m", content);
+          return yield* headSha(driver, cwd);
+        });
+      yield* initRepository(driver, cwd);
+      yield* git("config", "user.name", "Fixture");
+      yield* git("config", "user.email", "fixture@example.invalid");
+      const base = yield* change("base");
+      yield* git("switch", "-c", "incoming", base);
+      const incoming = yield* change("incoming");
+      yield* switchTo(driver, cwd, "main");
+      const main = yield* change("main");
+      for (const kind of ["merge", "rebase"] as const) {
+        yield* Effect.flip(run({ kind, sha: incoming, expectedHead: main }));
+        assert.equal((yield* graph.readState(cwd)).sequence, kind);
+        yield* run({ kind: "abort", sequence: kind });
+        assert.equal((yield* graph.readState(cwd)).sequence, null);
+        assert.equal(yield* headSha(driver, cwd), main);
+      }
+      yield* Effect.flip(run({ kind: "cherry-pick", sha: incoming, expectedHead: main }));
+      assert.equal((yield* graph.readState(cwd)).sequence, "cherry-pick");
+      yield* fs.writeFileString(file, "resolved");
+      yield* git("add", "shared.txt");
+      yield* run({ kind: "continue", sequence: "cherry-pick" });
+      assert.equal((yield* graph.readState(cwd)).sequence, null);
+      const resolved = yield* headSha(driver, cwd);
+      yield* run({ kind: "revert", sha: resolved, expectedHead: resolved });
+      assert.equal(yield* fs.readFileString(file), "main");
+      yield* Effect.flip(run({ kind: "merge", sha: incoming, expectedHead: main }));
+      assert.equal((yield* graph.readState(cwd)).sequence, null);
+
+      yield* git("switch", "-c", "merge-target", base);
+      yield* run({ kind: "merge", sha: incoming, expectedHead: base });
+      assert.equal(yield* headSha(driver, cwd), incoming);
+      yield* git("switch", "-c", "rebase-target", base);
+      yield* fs.writeFileString(`${cwd}/separate.txt`, "separate");
+      yield* git("add", "separate.txt");
+      yield* git("commit", "-m", "Separate change");
+      const beforeRebase = yield* headSha(driver, cwd);
+      yield* run({ kind: "rebase", sha: incoming, expectedHead: beforeRebase });
+      assert.equal((yield* git("rev-parse", "HEAD^")).stdout.trim(), incoming);
     }).pipe(Effect.scoped, Effect.provide(gitGraphTestLayer)),
   );
 });

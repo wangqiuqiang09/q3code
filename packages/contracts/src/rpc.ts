@@ -192,6 +192,9 @@ import {
 } from "./git.ts";
 import {
   VcsFetchGraphRemotesInput,
+  VcsGraphActionInput,
+  VcsGraphRepositoryInput,
+  VcsGraphRepositoryState,
   VcsGetCommitGraphInput,
   VcsGetCommitGraphResult,
 } from "./qqcode/gitGraph.ts";
@@ -600,6 +603,8 @@ export const WS_METHODS = {
   vcsListRefs: "vcs.listRefs",
   vcsGetCommitGraph: "vcs.getCommitGraph",
   vcsFetchGraphRemotes: "vcs.fetchGraphRemotes",
+  vcsGraphRepositoryState: "vcs.graphRepositoryState",
+  vcsRunGraphAction: "vcs.runGraphAction",
   vcsCreateWorktree: "vcs.createWorktree",
   vcsRemoveWorktree: "vcs.removeWorktree",
   vcsCreateRef: "vcs.createRef",
@@ -2127,6 +2132,17 @@ const WsVcsGetCommitGraphRpc = Rpc.make(WS_METHODS.vcsGetCommitGraph, {
   error: Schema.Union([GitCommandError, EnvironmentAuthorizationError]),
 });
 
+const WsVcsGraphRepositoryStateRpc = Rpc.make(WS_METHODS.vcsGraphRepositoryState, {
+  payload: VcsGraphRepositoryInput,
+  success: VcsGraphRepositoryState,
+  error: Schema.Union([GitCommandError, EnvironmentAuthorizationError]),
+});
+
+const WsVcsRunGraphActionRpc = Rpc.make(WS_METHODS.vcsRunGraphAction, {
+  payload: VcsGraphActionInput,
+  error: Schema.Union([GitCommandError, EnvironmentAuthorizationError]),
+});
+
 const WsVcsFetchGraphRemotesRpc = Rpc.make(WS_METHODS.vcsFetchGraphRemotes, {
   payload: VcsFetchGraphRemotesInput,
   error: Schema.Union([GitCommandError, EnvironmentAuthorizationError]),
@@ -2980,6 +2996,8 @@ export const WsRpcGroup = RpcGroup.make(
   WsVcsListRefsRpc,
   WsVcsGetCommitGraphRpc,
   WsVcsFetchGraphRemotesRpc,
+  WsVcsGraphRepositoryStateRpc,
+  WsVcsRunGraphActionRpc,
   WsVcsCreateWorktreeRpc,
   WsVcsRemoveWorktreeRpc,
   WsVcsCreateRefRpc,

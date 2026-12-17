@@ -6,10 +6,13 @@ import {
   type VcsFetchGraphRemotesInput,
   type VcsGetCommitGraphInput,
   type VcsGetCommitGraphResult,
+  type VcsGraphActionInput,
+  type VcsGraphRepositoryState,
 } from "@t3tools/contracts";
 
 import * as GitVcsDriver from "../../vcs/GitVcsDriver.ts";
 import * as VcsDriverRegistry from "../../vcs/VcsDriverRegistry.ts";
+import { makeGraphActions } from "./graphActions.ts";
 import {
   COMMIT_GRAPH_LOG_FORMAT,
   COMMIT_GRAPH_MAX_OUTPUT_BYTES,
@@ -22,6 +25,8 @@ import {
 export class GitGraphService extends Context.Service<
   GitGraphService,
   {
+    readonly readState: (cwd: string) => Effect.Effect<VcsGraphRepositoryState, GitCommandError>;
+    readonly runAction: (input: VcsGraphActionInput) => Effect.Effect<void, GitCommandError>;
     readonly fetchRemotes: (
       input: VcsFetchGraphRemotesInput,
     ) => Effect.Effect<void, GitCommandError>;
@@ -34,6 +39,7 @@ export class GitGraphService extends Context.Service<
 const make = Effect.gen(function* () {
   const registry = yield* VcsDriverRegistry.VcsDriverRegistry;
   const git = yield* GitVcsDriver.GitVcsDriver;
+  const actions = yield* makeGraphActions(git);
 
   const resolveRoot = (cwd: string, operation: string) =>
     registry.resolve({ cwd, requestedKind: "git" }).pipe(
@@ -55,6 +61,14 @@ const make = Effect.gen(function* () {
     );
 
   return GitGraphService.of({
+    readState: Effect.fn("GitGraphService.readRepositoryState")(function* (cwd) {
+      const root = yield* resolveRoot(cwd, "GitGraphService.readRepositoryState");
+      return yield* actions.readState(root);
+    }),
+    runAction: Effect.fn("GitGraphService.runRepositoryAction")(function* (input) {
+      const root = yield* resolveRoot(input.cwd, "GitGraphService.runRepositoryAction");
+      yield* actions.runAction(root, input.action);
+    }),
     fetchRemotes: Effect.fn("GitGraphService.fetchRemotes")(function* (input) {
       const operation = "GitGraphService.fetchRemotes";
       const cwd = yield* resolveRoot(input.cwd, operation);
