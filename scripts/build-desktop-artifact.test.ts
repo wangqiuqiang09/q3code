@@ -25,6 +25,7 @@ import {
   packWindowsServerAsar,
   pruneOnnxBindings,
   renderMacPasskeyEntitlements,
+  resolveDesktopExecutableName,
   resolveMacFileExclusions,
   resolveMacWebAuthnEntitlements,
   resolveMacPasskeySigningConfiguration,
@@ -1034,6 +1035,23 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
       /<key>com\.apple\.developer\.web-browser\.public-key-credential<\/key>\s*<true\/>/u,
     );
   });
+
+  it.effect("preserves the Windows executable name when branding the portable build", () =>
+    Effect.gen(function* () {
+      const config = yield* createBuildConfig(
+        "win",
+        "portable",
+        "1.2.3",
+        false,
+        false,
+        undefined,
+        undefined,
+      );
+      assert.equal(config.productName, "QQ-Code (Beta)");
+      assert.equal((config.win as Record<string, unknown>).executableName, "T3 Code (Beta)");
+      assert.equal(resolveDesktopExecutableName("1.2.3"), "T3 Code (Beta)");
+    }),
+  );
 
   it.effect("signs Windows builds with signtool on Windows and the jsign hook elsewhere", () =>
     Effect.gen(function* () {

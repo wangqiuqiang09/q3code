@@ -2895,7 +2895,7 @@ export function resolveDesktopProductName(version: string): string {
   return `${productName} (${resolveDesktopUpdateChannel(version) === "nightly" ? "Nightly" : "Beta"})`;
 }
 
-function resolveDesktopExecutableName(version: string): string {
+export function resolveDesktopExecutableName(version: string): string {
   return resolveDesktopUpdateChannel(version) === "nightly"
     ? "T3 Code (Nightly)"
     : (desktopPackageJson.productName ?? "T3 Code");
@@ -4374,7 +4374,7 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
   if (options.platform === "win") {
     yield* validateWindowsPackagedPayload({
       stageDistDir,
-      appExecutableName: `${resolveDesktopProductName(appVersion)}.exe`,
+      appExecutableName: `${resolveDesktopExecutableName(appVersion)}.exe`,
       targetArch: options.arch,
       appVersion,
       expectWslRuntime: bundlesWslRuntime({
