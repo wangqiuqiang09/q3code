@@ -259,7 +259,7 @@ function apply(source, ctx) {
   const [, i, a, composerRouteRef, w, Ee, Oe, Ae, Pe] = mHead;
 
   // Body vars
-  const mIo = mBFn.source.match(/=([A-Za-z_$][\w$]*)\?\(0,\s*([A-Za-z_$][\w$]*)\.jsx\)\(([A-Za-z_$][\w$]*),\{onOpenPicker:/);
+  const mIo = mBFn.source.match(/=([A-Za-z_$][\w$]*(?:&&![A-Za-z_$][\w$]*\.freezesEditor)?)\?\(0,\s*([A-Za-z_$][\w$]*)\.jsx\)\(([A-Za-z_$][\w$]*),\{onOpenPicker:/);
   assert(mIo, "Could not extract Io from mB");
   const Io = mIo[1];
 

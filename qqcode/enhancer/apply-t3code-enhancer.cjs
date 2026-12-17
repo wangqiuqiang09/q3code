@@ -8,7 +8,8 @@ const {
   buildPatchedArchive,
   hasArchiveEnhancements,
 } = require("./t3code-enhancer/lib/engine.cjs");
-const { resolveInstallPlan } = require("./t3code-enhancer/lib/packs.cjs");
+const { excludePatchGroup, resolveInstallPlan } = require("./t3code-enhancer/lib/packs.cjs");
+const floatingPanels = require("./t3code-enhancer/lib/patches/workspace-floating-panels.cjs");
 
 function resourcesDirFor(appOutDir, electronPlatformName, productFilename) {
   return electronPlatformName === "darwin"
@@ -39,7 +40,18 @@ function patchArchive(archivePath, selectedPatches, log) {
     log(`[enhancer] ${path.basename(archivePath)} already patched`);
     return { archivePath, patched: false, skipped: "already-patched" };
   }
-  const patches = applicablePatchesForArchive(baseline, selectedPatches);
+  let patches = applicablePatchesForArchive(baseline, selectedPatches);
+  if (
+    patches.some(({ id }) => id === floatingPanels.id) &&
+    floatingPanels.usesThreadScopedPreview(baseline)
+  ) {
+    const supported = excludePatchGroup(patches, floatingPanels.id);
+    const skipped = patches.filter((patch) => !supported.includes(patch)).map(({ id }) => id);
+    log(
+      `[enhancer] ${path.basename(archivePath)} uses thread-scoped preview sessions. Skipping ${skipped.join(", ")}.`,
+    );
+    patches = supported;
+  }
   if (patches.length === 0)
     return { archivePath, patched: false, skipped: "no-applicable-patches" };
   const tempPath = `${archivePath}.enhancer-${process.pid}-${Date.now()}.tmp`;

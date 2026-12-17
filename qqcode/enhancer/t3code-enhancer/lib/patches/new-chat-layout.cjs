@@ -58,17 +58,17 @@ function extractChatSymbols(source, ctx) {
   const [, an, Vs, uv, xv] = pick(/\{draftId:[\w$]+,activeProjectRef:[\w$]+,activeProjectTitle:[\w$]+\}=[\w$]+,[\w$]+=([\w$]+)\(\),[\w$]+=([\w$]+)\(\),[\w$]+=[\w$]+\([\w$]+\),\{environments:[\w$]+\}=([\w$]+)\(\),[\w$]+=([\w$]+)\(\)/, "host hooks");
   const [, Qd, cv, y, Sp] = pick(/\{scratchEnvironmentId:[\w$]+,scratchWorkspaceRootFor:[\w$]+,openScratchProject:[\w$]+\}=([\w$]+)\(\),[\w$]+=([\w$]+)\(\),[\w$]+=([\w$]+)\(([\w$]+)\)/, "scratch and thread hooks");
   const addProjectDialog = pick(/([\w$]+)\(\{open:`add-project`,draftId:/, "add-project dialog")[1];
-  const [, , envMapVar, groupsVar, rd] = pick(/new Map\([\w$]+\.map\(([\w$]+)\)\),t\[\d+\]=[\w$]+,t\[\d+\]=([\w$]+)\);let ([\w$]+)=([\w$]+)\(\2\)/, "project grouping");
+  const [, , , envMapVar, groupsVar, rd] = pick(/new Map\([\w$]+\.map\(([\w$]+)\)\),([\w$]+)\[\d+\]=[\w$]+,\2\[\d+\]=([\w$]+)\);let ([\w$]+)=([\w$]+)\(\3\)/, "project grouping");
   assert(envMapVar && groupsVar, "Could not resolve project grouping locals");
   const mapCalls = [...src.matchAll(/=new Map\([\w$]+\.map\(([\w$]+)\)\)/g)].map((m) => m[1]);
   assert.equal(mapCalls.length, 2, "Could not resolve environment label and machine mappers");
   const [TV, wV] = mapCalls;
   const groupsRef = groupsVar.replaceAll("$", "\\$");
   const TC = pick(new RegExp(`\\{[\\w$]+=([\\w$]+)\\(${groupsRef}\\);`), "pickable groups")[1];
-  const wC = pick(new RegExp(`\\([\\w$]+=([\\w$]+)\\(${groupsRef}\\),t\\[\\d+\\]=${groupsRef},`), "multi-machine check")[1];
+  const wC = pick(new RegExp(`\\([\\w$]+=([\\w$]+)\\(${groupsRef}\\),[\\w$]+\\[\\d+\\]=${groupsRef},`), "multi-machine check")[1];
   const Rt = pick(/memberProjectRefs\.some\([\w$]+=>([\w$]+)\([\w$]+\)===\1\(/, "project ref key")[1];
   const Ib = pick(/[\w$]+!==null&&([\w$]+)\(([\w$]+),[\w$]+\(\2\.environmentId\)\)/, "scratch project check")[1];
-  const hasProjects = pick(/=[\w$]+\.some\(([\w$]+)\),t\[/, "pickable project check")[1];
+  const hasProjects = pick(/=[\w$]+\.some\(([\w$]+)\),[\w$]+\[/, "pickable project check")[1];
   const [, switchDraftFn, , Rr, L] = pick(/,!([\w$]+)\([\w$]+,([\w$]+)\)\)\)\{let [\w$]+=([\w$]+)\(\2\.environmentId,\2\.id\),[\w$]+=([\w$]+)\.getState\(\)\.getDraftSession\([\w$]+\)\?\.group/, "draft project switch");
   const ProjectPicker = pick(/\(0,\s*[\w$]+\.jsx\)\(([\w$]+),\{pickableGroups:/, "project dropdown")[1];
 

@@ -181,4 +181,8 @@ function resolveInstallPlan(allPatches, options = {}) {
   };
 }
 
-module.exports = { resolveInstallPlan };
+function excludePatchGroup(patches, patchId) {
+  return selectPatchesFromList(patches, new Set([`--no-${patchId}`]));
+}
+
+module.exports = { excludePatchGroup, resolveInstallPlan };

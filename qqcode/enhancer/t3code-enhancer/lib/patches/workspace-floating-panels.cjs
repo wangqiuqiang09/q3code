@@ -119,6 +119,13 @@ function browserBindings(ctx) {
   };
 }
 
+function usesThreadScopedPreview(asar) {
+  const entry = findEntryBySpec(asar, THREAD_ROUTE, "workspace preview layout");
+  return /ref:[\w$]+,threadRef:[\w$]+,sheet:[\w$]+,workspaceLayoutElement:[\w$]+,widthStorageKey:`t3code:preview-panel-width:/.test(
+    entry.content.toString("utf8"),
+  );
+}
+
 function editThreadLayout(source) {
   const surface = anchor(source, 'let @panel=@thread?(0,@jsx.jsx)(@content,{surface:@active,activeSurfaceId:@resolved?.id??null,threadRef:@thread,').groups;
   const shellHead = '@visible&&@thread&&!@compact?(0,@jsx.jsx)(@shell,{';
@@ -690,6 +697,7 @@ module.exports = {
   originalHash: ORIGINAL_HASH,
   knownHashes: KNOWN_HASHES,
   apply,
+  usesThreadScopedPreview,
   workspaceFloatFrame,
   workspaceSnapFrame,
   defaultChatFloatFrame,

@@ -89,7 +89,6 @@ function apply(source, ctx) {
   if (!resolveRelPath) {
     resolveRelPath = source.match(/([A-Za-z_$][\w$]*)\([^,)]*\.(?:filePath|path)\s*,\s*[^,)]*\.workspaceRoot\)/)?.[1];
   }
-  assert(resolveRelPath, "Could not resolve resolveRelPath (Ur)");
 
   let getAction = null;
   if (ctx?.asar && ctx?.resolveImportedAlias) {
@@ -322,7 +321,7 @@ const { T3SameFileGroup, t3RenderSameFileChildren, t3RenderTurnChangesMeta } = c
   getAction: ${getAction},
   extractPaths: ${extractPaths},
   extractReadDetailPath: ${extractReadDetailPath},
-  resolveRelPath: ${resolveRelPath},
+  resolveRelPath: ${resolveRelPath ?? "undefined"},
   WorkRow: ${WorkRow},
   WorkIcon: ${WorkIcon},
   ChevronRight: ${ChevronRight},
