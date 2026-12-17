@@ -45,7 +45,6 @@ function makeGitWorkflowLayer(branch: string) {
       resolvePullRequest: unused,
       preparePullRequestThread: unused,
       listRefs: unused,
-      getCommitGraph: unused,
       createWorktree: unused,
       updateWorktreeSubmodules: unused,
       listLocalBranchNames: unused,

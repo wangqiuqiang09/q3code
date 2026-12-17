@@ -1,3 +1,5 @@
+import { qqcodeWebIcons } from "../../qqcode/branding/web-icons.ts";
+import { productName } from "../../qqcode/branding/product.ts";
 import * as NodeZlib from "node:zlib";
 
 import react from "@vitejs/plugin-react";
@@ -382,8 +384,10 @@ function bootstrapTitlePlugin(): Plugin {
         hostedAppChannel: configuredHostedAppChannel,
         development,
       });
-      const title = formatAppDisplayName({ baseName: "T3 Code", stageLabel });
-      return html.replace(/<title>[^<]*<\/title>/, `<title>${title}</title>`);
+      const title = formatAppDisplayName({ baseName: productName, stageLabel });
+      return html
+        .replaceAll("__QQCODE_PRODUCT_NAME__", productName)
+        .replace(/<title>[^<]*<\/title>/, `<title>${title}</title>`);
     },
   };
 }
@@ -410,6 +414,7 @@ export default defineConfig(({ command, mode }) => {
     assetsInclude: ["**/*.wasm"],
     plugins: [
       bootstrapTitlePlugin(),
+      qqcodeWebIcons(),
       devCompressionPlugin(),
       desktopFrontendPlugin(),
       chunkCycleGuardPlugin(),

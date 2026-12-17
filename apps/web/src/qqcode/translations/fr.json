@@ -1,0 +1,44 @@
+{
+  "be4d0064be8dfed6": [
+    "Connecté en tant que ",
+    ["account"],
+    " · aucun projet associé pour l’instant. Associez-en un à une équipe ONES pour lister ses tickets."
+  ],
+  "0608c2116b304820": "Échec du chargement du graphe de commits.",
+  "73b91be7be458d59": "Graphe Git",
+  "da218254fd8f3de8": "Ouvrir le graphe Git",
+  "237765185429228c": "Sélectionnez un commit pour voir ses détails.",
+  "fcc675dbe55a5611": "Auteur",
+  "47c501ea17c82fc1": "Date du commit",
+  "519ec66932ac6e85": "Commit",
+  "4c74564c387baa17": "Parents",
+  "e45a42efe3fb3374": "Refs",
+  "4500497be2111ed0": "Vous n’avez pas l’autorisation de lire les fichiers sur ce serveur.",
+  "ed8641f5acb095e1": "Aucun fichier modifié.",
+  "cd12775e711f5cbc": "Sélectionnez un fichier pour voir ses modifications.",
+  "9bbecec926c3b695": "Réessayer",
+  "61a3836875993116": "Aucun commit à afficher.",
+  "1a65e1665808dd48": "Le graphe de commits a été tronqué. Actualisez pour charger le reste.",
+  "dc03102057f8ed2c": "Aucun projet à afficher.",
+  "707019ccc7785f68": "Chargement des refs...",
+  "8dfc8635a4ea9bc3": "Chargement d’autres refs...",
+  "669c523c18fcea29": [
+    [
+      "total",
+      "plural",
+      {
+        "one": [["shown"], " ref affichée sur ", ["total"]],
+        "other": [["shown"], " refs affichées sur ", ["total"]]
+      }
+    ]
+  ],
+  "b3b403f3da9bdafa": "Échec du changement de ref.",
+  "ade9e61c4ba82bd0": "Projet",
+  "abe09be0859888d6": "actuelle",
+  "44f26bb2bf08326c": "Aucune branche actuelle",
+  "91d4bb5c268624f3": "Actualiser",
+  "d193bf9b8b007cbf": ["Passer à ", ["branch"], " ?"],
+  "58e18fd95628e5dd": "Les fichiers de ce checkout seront modifiés pour correspondre à la branche.",
+  "d15d4ce9981708e9": "Annuler",
+  "c4280e2f9ff0e319": "Changer de branche"
+}

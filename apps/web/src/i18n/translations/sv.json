@@ -3352,11 +3352,6 @@
     ["account"],
     " · inga projekt länkade än. Länka ett till ett Jira-projekt för att lista dess ärenden."
   ],
-  "be4d0064be8dfed6": [
-    "Ansluten som ",
-    ["account"],
-    " · inga projekt länkade än. Länka ett till ett ONES-team för att lista dess ärenden."
-  ],
   "38eeb45ad3f80152": [
     [
       "count",
@@ -6654,8 +6649,6 @@
   "5e80a98bcdfca4b7": "Öppna WSL-mapp",
   "62b66356b58cb841": "Öppna pull requests",
   "6e63446be265174c": "Öppna ärenden",
-  "73b91be7be458d59": "Git-graf",
-  "da218254fd8f3de8": "Öppna Git-graf",
   "c239ef746faef305": "Använd T3 Code i en annan app (MCP)",
   "c4a57796810f295b": "Öppna arbetsflöden",
   "cb786d50180baabf": "Öppna användning",
@@ -9132,7 +9125,6 @@
   "1b97c33e42a717f1": "Utkastets miljö är inte tillgänglig för att städa transkriptionen.",
   "1db011556ef33d67": "Den ursprungliga transkriptionen lades till.",
   "6efe47ed9a984825": "Det gick inte att städa transkriptionen",
-  "0608c2116b304820": "Det gick inte att läsa in commit-grafen.",
   "148bdf408bc16284": "Kommandot t3 är inte tillgängligt.",
   "1fd1fd941607f813": "Det gick inte att läsa in statusen för kommandot t3.",
   "9b0bc9933df21dd0": "Skrivbordsappens nätverksåtkomst är inte tillgänglig.",
@@ -14492,20 +14484,6 @@
   "3f3beaaa9958fb00": "Projekt",
   "be82c3e203203181": "Vem som helst",
   "fcc675dbe55a5611": "Författare",
-  "237765185429228c": "Välj en commit för att se dess detaljer.",
-  "47c501ea17c82fc1": "Commit-datum",
-  "519ec66932ac6e85": "Commit",
-  "4c74564c387baa17": "Föräldrar",
-  "e45a42efe3fb3374": "Refs",
-  "4500497be2111ed0": "Du har inte behörighet att läsa filer på den här servern.",
-  "ed8641f5acb095e1": "Inga ändrade filer.",
-  "cd12775e711f5cbc": "Välj en fil för att se dess ändringar.",
-  "61a3836875993116": "Inga commits att visa.",
-  "1a65e1665808dd48": "Commit-grafen avkortades. Uppdatera för att läsa in resten.",
-  "dc03102057f8ed2c": "Inga projekt att visa.",
-  "44f26bb2bf08326c": "Ingen aktuell gren",
-  "d193bf9b8b007cbf": ["Byta till ", ["branch"], "?"],
-  "58e18fd95628e5dd": "Filerna i den här utcheckningen ändras för att matcha grenen.",
   "a11d1a8b55c4f3d4": "Video i pull request",
   "308e55392bd026ba": [
     "Öppna bilagan på",
@@ -19803,7 +19781,7 @@
   "2cc1ee6977e4b43a": "Godkänn appen på GitHub för att slutföra inloggningen.",
   "7979a498bb621ce5": "En mycket högre gräns för GitHub API än en personlig token eller gh login.",
   "f3884f4e29e50718": "Logga in med GitHub",
-  "edf393ff951b533a": "Välkommen till T3 Code",
+  "c7cdc09400dfe9c4": ["Välkommen till ", ["product"]],
   "f932a5c20cca3fa7": "Logga in nedan för bästa upplevelse",
   "4ce0ed431793c08c": "Logga in med Google",
   "ac1c9d60f51adb0b": "Logga in med e-post",
@@ -21212,7 +21190,7 @@
   "c20dc0afc7217fec": "automatisk pull standardgren aktuell utcheckning fast-forward upstream",
   "28245cf117e2dba3": "Standardmetod för merge",
   "05687ad16a38bd2d": "pull request merge squash rebase senast vald",
-  "6b3784ba81f4824b": "linear jira ones ärenden ärendehanterare team api-nyckel anslut koppla projekt issues",
+  "8741aa00df2aae1a": "linear jira ärenden ärendehanterare team api-nyckel anslut koppla projekt issues",
   "c3b53d05717c10dd": "Versionshantering",
   "21eb8942d936fa12": "Intervall för Git-fetch",
   "ae890328c0aa7f00": "automatisk fjärrgren uppdatera bakgrund autentiseringsuppgifter säkerhetsnycklar sekunder av fetch",
@@ -21318,7 +21296,7 @@
   "5d79960ab601b701": "Välj kortkommando",
   "2fbd421139ce3c29": "Gå tillbaka",
   "c4828c33d09ed09c": "Gå framåt",
-  "18600b36873c0a35": "T3 Code start",
+  "cd281a2db6d8d32f": [["product"], " start"],
   "aba2fe3ecdb4e1ed": [
     [
       "count",

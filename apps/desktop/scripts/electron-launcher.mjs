@@ -1,3 +1,4 @@
+import { productName } from "../../../qqcode/branding/product.ts";
 import * as NodeChildProcess from "node:child_process";
 import * as NodeFS from "node:fs";
 import * as NodeModule from "node:module";
@@ -13,19 +14,20 @@ const repoRoot = NodePath.resolve(desktopDir, "..", "..");
 const devBundleIdSuffix = NodePath.basename(repoRoot)
   .toLowerCase()
   .replaceAll(/[^a-z0-9]+/g, "");
-const APP_DISPLAY_NAME = isDevelopment ? "T3 Code (Dev)" : "T3 Code (Beta)";
+const APP_BUNDLE_NAME = isDevelopment ? "T3 Code (Dev)" : "T3 Code (Beta)";
+const APP_DISPLAY_NAME = `${productName} (${isDevelopment ? "Dev" : "Beta"})`;
 const APP_BUNDLE_ID = isDevelopment
   ? `com.t3tools.t3code.dev.${devBundleIdSuffix || "local"}`
   : "com.t3tools.t3code";
 const APP_PROTOCOL_SCHEMES = isDevelopment ? ["t3code-dev"] : ["t3code"];
-const LAUNCHER_VERSION = 20;
-const developmentMacIconPngPath = NodePath.join(
+const LAUNCHER_VERSION = 21;
+const productionMacIconPngPath = NodePath.join(
   repoRoot,
-  "assets",
-  "dev",
-  "blueprint-macos-1024.png",
+  "qqcode",
+  "branding",
+  "icons",
+  "black-macos-1024.png",
 );
-const productionMacIconPngPath = NodePath.join(repoRoot, "assets", "prod", "black-macos-1024.png");
 // oxlint-disable-next-line t3code/no-global-process-runtime -- Standalone launcher script has no Effect runtime.
 const hostPlatform = NodeOS.platform();
 
@@ -201,9 +203,9 @@ function registerMacLauncherBundle(appBundlePath) {
 }
 
 // Bundle-internal paths are macOS paths whatever host builds them.
-function resolveMacLauncherIconPaths(runtimeDir, development = isDevelopment) {
+function resolveMacLauncherIconPaths(runtimeDir) {
   return {
-    sourceIconPath: development ? developmentMacIconPngPath : productionMacIconPngPath,
+    sourceIconPath: productionMacIconPngPath,
     generatedIconPath: NodePath.posix.join(
       runtimeDir,
       development ? "icon-dev.icns" : "icon-prod.icns",
@@ -263,13 +265,12 @@ function ensureMacIconIcns(runtimeDir) {
 function resolveMacBundleInfoPlistStrings(executableName) {
   return {
     CFBundleDisplayName: APP_DISPLAY_NAME,
-    CFBundleName: APP_DISPLAY_NAME,
+    CFBundleName: APP_BUNDLE_NAME,
     CFBundleIdentifier: APP_BUNDLE_ID,
     CFBundleExecutable: executableName,
     CFBundleIconFile: "icon.icns",
-    NSScreenCaptureUsageDescription:
-      "T3 Code captures the active window when you use the snapshot shortcut.",
-    NSDocumentsFolderUsageDescription: "T3 Code reads project files you open in the desktop app.",
+    NSScreenCaptureUsageDescription: `${productName} captures the active window when you use the snapshot shortcut.`,
+    NSDocumentsFolderUsageDescription: `${productName} reads project files you open in the desktop app.`,
   };
 }
 
@@ -294,10 +295,10 @@ function patchMainBundleInfoPlist(appBundlePath, iconPath, executableName) {
 
 function patchHelperBundleInfoPlists(appBundlePath) {
   const helperBundleNames = [
-    ["Electron Helper.app", "helper", `${APP_DISPLAY_NAME} Helper`],
-    ["Electron Helper (GPU).app", "helper.gpu", `${APP_DISPLAY_NAME} Helper (GPU)`],
-    ["Electron Helper (Plugin).app", "helper.plugin", `${APP_DISPLAY_NAME} Helper (Plugin)`],
-    ["Electron Helper (Renderer).app", "helper.renderer", `${APP_DISPLAY_NAME} Helper (Renderer)`],
+    ["Electron Helper.app", "helper", `${APP_BUNDLE_NAME} Helper`],
+    ["Electron Helper (GPU).app", "helper.gpu", `${APP_BUNDLE_NAME} Helper (GPU)`],
+    ["Electron Helper (Plugin).app", "helper.plugin", `${APP_BUNDLE_NAME} Helper (Plugin)`],
+    ["Electron Helper (Renderer).app", "helper.renderer", `${APP_BUNDLE_NAME} Helper (Renderer)`],
   ];
 
   for (const [bundleName, bundleIdentifierSuffix, bundleDisplayName] of helperBundleNames) {
@@ -331,7 +332,7 @@ function readJson(path) {
   }
 }
 
-function resolveMacLauncherPaths(appBundlePath, displayName = APP_DISPLAY_NAME) {
+function resolveMacLauncherPaths(appBundlePath, displayName = APP_BUNDLE_NAME) {
   const executableDir = NodePath.posix.join(appBundlePath, "Contents", "MacOS");
   const launcherExecutableName = `${displayName} Launcher`;
   return {
@@ -344,7 +345,7 @@ function resolveMacLauncherPaths(appBundlePath, displayName = APP_DISPLAY_NAME) 
 function buildMacLauncher(electronBinaryPath) {
   const sourceAppBundlePath = NodePath.resolve(NodePath.dirname(electronBinaryPath), "../..");
   const runtimeDir = NodePath.join(desktopDir, ".electron-runtime");
-  const targetAppBundlePath = NodePath.join(runtimeDir, `${APP_DISPLAY_NAME}.app`);
+  const targetAppBundlePath = NodePath.join(runtimeDir, `${APP_BUNDLE_NAME}.app`);
   const developmentPaths = resolveMacLauncherPaths(targetAppBundlePath);
   const runtimeElectronBinaryPath = developmentPaths.runtimeElectronBinaryPath;
   const launcherBinaryPath = isDevelopment

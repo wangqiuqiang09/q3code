@@ -1,0 +1,21 @@
+name: QQ-Code upstream merge check
+
+on:
+  push:
+    branches: [use]
+
+permissions:
+  contents: read
+
+jobs:
+  merge-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      - name: Check merge with upstream main
+        run: |
+          git fetch --no-tags https://github.com/pingdotgg/t3code.git main
+          git -c merge.renameLimit=10000 merge-tree --write-tree --name-only HEAD FETCH_HEAD

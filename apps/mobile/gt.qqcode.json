@@ -1,0 +1,16 @@
+{
+  "defaultLocale": "en",
+  "locales": ["es", "zh", "pt-BR", "fr", "de", "ja", "ko", "pl", "ru", "sv"],
+  "src": [
+    "src/qqcode/**/*.{ts,tsx}",
+    "../../packages/client-runtime/src/qqcode/**/*.{ts,tsx}",
+    "../mobile-nitro/src/qqcode/**/*.{ts,tsx}",
+    "!**/*.test.{ts,tsx}",
+    "!../mobile-nitro/src/**/*.test.{ts,tsx}"
+  ],
+  "files": {
+    "gt": {
+      "output": "src/qqcode/translations/[locale].json"
+    }
+  }
+}

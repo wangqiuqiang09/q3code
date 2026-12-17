@@ -4032,11 +4032,6 @@
     ["account"],
     " · brak powiązanych projektów. Powiąż jeden z projektem Jira, aby wyświetlić jego zgłoszenia."
   ],
-  "be4d0064be8dfed6": [
-    "Połączono jako ",
-    ["account"],
-    " · brak powiązanych projektów. Powiąż jeden z zespołem ONES, aby wyświetlić jego zgłoszenia."
-  ],
   "38eeb45ad3f80152": [
     [
       "count",
@@ -7445,8 +7440,6 @@
   "5e80a98bcdfca4b7": "Otwórz folder WSL",
   "62b66356b58cb841": "Otwórz pull requesty",
   "6e63446be265174c": "Otwórz zgłoszenia",
-  "73b91be7be458d59": "Graf Git",
-  "da218254fd8f3de8": "Otwórz graf Git",
   "c239ef746faef305": "Użyj T3 Code w innej aplikacji (MCP)",
   "c4a57796810f295b": "Otwórz przepływy pracy",
   "cb786d50180baabf": "Otwórz użycie",
@@ -10148,7 +10141,6 @@
   "1b97c33e42a717f1": "Środowisko szkicu jest niedostępne do czyszczenia transkrypcji.",
   "1db011556ef33d67": "Oryginalna transkrypcja została dodana.",
   "6efe47ed9a984825": "Czyszczenie transkrypcji nie powiodło się",
-  "0608c2116b304820": "Nie udało się wczytać grafu commitów.",
   "148bdf408bc16284": "Polecenie t3 jest niedostępne.",
   "1fd1fd941607f813": "Nie udało się wczytać stanu polecenia t3.",
   "9b0bc9933df21dd0": "Dostęp sieciowy desktopa jest niedostępny.",
@@ -15769,20 +15761,6 @@
   "3f3beaaa9958fb00": "Projekt",
   "be82c3e203203181": "Każdy",
   "fcc675dbe55a5611": "Autor",
-  "237765185429228c": "Wybierz commit, aby zobaczyć jego szczegóły.",
-  "47c501ea17c82fc1": "Data commita",
-  "519ec66932ac6e85": "Commit",
-  "4c74564c387baa17": "Rodzice",
-  "e45a42efe3fb3374": "Referencje",
-  "4500497be2111ed0": "Nie masz uprawnień do odczytywania plików na tym serwerze.",
-  "ed8641f5acb095e1": "Brak zmienionych plików.",
-  "cd12775e711f5cbc": "Wybierz plik, aby zobaczyć jego zmiany.",
-  "61a3836875993116": "Brak commitów do wyświetlenia.",
-  "1a65e1665808dd48": "Graf commitów został skrócony. Odśwież, aby wczytać resztę.",
-  "dc03102057f8ed2c": "Brak projektów do wyświetlenia.",
-  "44f26bb2bf08326c": "Brak bieżącej gałęzi",
-  "d193bf9b8b007cbf": ["Przełączyć na ", ["branch"], "?"],
-  "58e18fd95628e5dd": "Pliki w tym checkoucie zmienią się, aby pasować do gałęzi.",
   "a11d1a8b55c4f3d4": "Wideo pull requesta",
   "308e55392bd026ba": [
     "Otwórz załącznik w",
@@ -21403,7 +21381,7 @@
   "2cc1ee6977e4b43a": "Zatwierdź aplikację na GitHubie, aby dokończyć logowanie.",
   "7979a498bb621ce5": "Znacznie wyższy limit zapytań API GitHuba niż token osobisty lub login gh.",
   "f3884f4e29e50718": "Zaloguj się przez GitHub",
-  "edf393ff951b533a": "Witamy w T3 Code",
+  "c7cdc09400dfe9c4": ["Witamy w ", ["product"]],
   "f932a5c20cca3fa7": "Zaloguj się poniżej, aby w pełni korzystać z aplikacji",
   "4ce0ed431793c08c": "Zaloguj się przez Google",
   "ac1c9d60f51adb0b": "Zaloguj się przez e-mail",
@@ -22868,7 +22846,7 @@
   "c20dc0afc7217fec": "automatyczny pull domyślna gałąź bieżący checkout fast forward upstream",
   "28245cf117e2dba3": "Domyślna metoda scalania",
   "05687ad16a38bd2d": "pull request scalenie squash rebase ostatnio wybrane",
-  "6b3784ba81f4824b": "linear jira ones zgłoszenia tracker zespół klucz api połącz powiąż projekt",
+  "8741aa00df2aae1a": "linear jira zgłoszenia tracker zespół klucz api połącz powiąż projekt",
   "c3b53d05717c10dd": "Kontrola wersji",
   "21eb8942d936fa12": "Interwał git fetch",
   "ae890328c0aa7f00": "automatyczne zdalne gałąź odświeżanie w tle poświadczenia bezpieczeństwo klucze sekundy wyłączone",
@@ -22992,7 +22970,7 @@
   "5d79960ab601b701": "Wybierz skrót",
   "2fbd421139ce3c29": "Wstecz",
   "c4828c33d09ed09c": "Do przodu",
-  "18600b36873c0a35": "Strona główna T3 Code",
+  "cd281a2db6d8d32f": ["Strona główna ", ["product"]],
   "aba2fe3ecdb4e1ed": [
     [
       "count",

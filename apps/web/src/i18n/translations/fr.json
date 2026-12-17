@@ -3406,11 +3406,6 @@
     ["account"],
     " · aucun projet associé pour l’instant. Associez-en un à un projet Jira pour lister ses tickets."
   ],
-  "be4d0064be8dfed6": [
-    "Connecté en tant que ",
-    ["account"],
-    " · aucun projet associé pour l’instant. Associez-en un à une équipe ONES pour lister ses tickets."
-  ],
   "38eeb45ad3f80152": [
     [
       "count",
@@ -6758,8 +6753,6 @@
   "5e80a98bcdfca4b7": "Ouvrir un dossier WSL",
   "62b66356b58cb841": "Ouvrir les pull requests",
   "6e63446be265174c": "Ouvrir les tickets",
-  "73b91be7be458d59": "Graphe Git",
-  "da218254fd8f3de8": "Ouvrir le graphe Git",
   "c239ef746faef305": "Utiliser T3 Code dans une autre app (MCP)",
   "c4a57796810f295b": "Ouvrir les workflows",
   "cb786d50180baabf": "Ouvrir l’utilisation",
@@ -9238,7 +9231,6 @@
   "1b97c33e42a717f1": "L’environnement du brouillon n’est pas disponible pour nettoyer la transcription.",
   "1db011556ef33d67": "La transcription d’origine a été ajoutée.",
   "6efe47ed9a984825": "Échec du nettoyage de la transcription",
-  "0608c2116b304820": "Échec du chargement du graphe de commits.",
   "148bdf408bc16284": "La commande t3 n’est pas disponible.",
   "1fd1fd941607f813": "Échec du chargement de l’état de la commande t3.",
   "9b0bc9933df21dd0": "L’accès réseau de l’app desktop n’est pas disponible.",
@@ -14630,20 +14622,6 @@
   "3f3beaaa9958fb00": "Projet",
   "be82c3e203203181": "Tout le monde",
   "fcc675dbe55a5611": "Auteur",
-  "237765185429228c": "Sélectionnez un commit pour voir ses détails.",
-  "47c501ea17c82fc1": "Date du commit",
-  "519ec66932ac6e85": "Commit",
-  "4c74564c387baa17": "Parents",
-  "e45a42efe3fb3374": "Refs",
-  "4500497be2111ed0": "Vous n’avez pas l’autorisation de lire les fichiers sur ce serveur.",
-  "ed8641f5acb095e1": "Aucun fichier modifié.",
-  "cd12775e711f5cbc": "Sélectionnez un fichier pour voir ses modifications.",
-  "61a3836875993116": "Aucun commit à afficher.",
-  "1a65e1665808dd48": "Le graphe de commits a été tronqué. Actualisez pour charger le reste.",
-  "dc03102057f8ed2c": "Aucun projet à afficher.",
-  "44f26bb2bf08326c": "Aucune branche actuelle",
-  "d193bf9b8b007cbf": ["Passer à ", ["branch"], " ?"],
-  "58e18fd95628e5dd": "Les fichiers de ce checkout seront modifiés pour correspondre à la branche.",
   "a11d1a8b55c4f3d4": "Vidéo de la pull request",
   "308e55392bd026ba": [
     "Ouvrir la pièce jointe sur",
@@ -20009,7 +19987,7 @@
   "2cc1ee6977e4b43a": "Approuvez l’app sur GitHub pour terminer la connexion.",
   "7979a498bb621ce5": "Une limite de débit de l’API GitHub bien plus élevée qu’avec un jeton personnel ou gh login.",
   "f3884f4e29e50718": "Se connecter avec GitHub",
-  "edf393ff951b533a": "Bienvenue dans T3 Code",
+  "c7cdc09400dfe9c4": ["Bienvenue dans ", ["product"]],
   "f932a5c20cca3fa7": "Connectez-vous ci-dessous pour une expérience optimale",
   "4ce0ed431793c08c": "Se connecter avec Google",
   "ac1c9d60f51adb0b": "Se connecter par e-mail",
@@ -21438,7 +21416,7 @@
   "c20dc0afc7217fec": "pull automatique branche par défaut extraction actuelle fast forward upstream",
   "28245cf117e2dba3": "Méthode de fusion par défaut",
   "05687ad16a38bd2d": "pull request fusion squash rebase dernière sélection",
-  "6b3784ba81f4824b": "linear jira ones tickets gestionnaire équipe clé api connecter lier projet",
+  "8741aa00df2aae1a": "linear jira tickets gestionnaire équipe clé api connecter lier projet",
   "c3b53d05717c10dd": "Gestion de versions",
   "21eb8942d936fa12": "Intervalle de git fetch",
   "ae890328c0aa7f00": "automatique branche distante actualisation arrière-plan identifiants clés de sécurité secondes désactivé",
@@ -21542,7 +21520,7 @@
   "5d79960ab601b701": "Choisir un raccourci",
   "2fbd421139ce3c29": "Revenir en arrière",
   "c4828c33d09ed09c": "Avancer",
-  "18600b36873c0a35": "Accueil T3 Code",
+  "cd281a2db6d8d32f": ["Accueil ", ["product"]],
   "aba2fe3ecdb4e1ed": [
     [
       "count",

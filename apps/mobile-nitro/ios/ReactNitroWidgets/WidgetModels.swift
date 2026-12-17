@@ -241,11 +241,12 @@ struct T3MarkLogo: View {
   let color: Color
 
   var body: some View {
-    Image("T3Mark")
-      .renderingMode(.template)
-      .resizable()
-      .aspectRatio(contentMode: .fit)
+    Text("QQ")
+      .font(.system(size: height * 0.9, weight: .bold))
+      .lineLimit(1)
+      .minimumScaleFactor(0.7)
       .frame(width: height * 1.5, height: height)
       .foregroundStyle(color)
+      .accessibilityHidden(true)
   }
 }

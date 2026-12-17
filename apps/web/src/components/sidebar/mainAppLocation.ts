@@ -1,5 +1,6 @@
 import { useNavigate, useRouter, type AnyRouter } from "@tanstack/react-router";
 
+import { utilityPages } from "../../qqcode/navigation";
 import { GUEST_PAGE_PATH } from "../../guestPage";
 import { withoutAssistantCitationHash } from "../../lib/assistantCitationNavigation";
 import { resolveThreadRouteTarget, type ThreadRouteTarget } from "../../threadRoutes";
@@ -17,7 +18,8 @@ export function isAppModalPage(pathname: string) {
 export function isSidebarUtilityPage(pathname: string) {
   return (
     pathname.startsWith("/projects/") ||
-    /^\/(pull-requests|issues|workflows|git-graph)\/?$/.test(pathname)
+    /^\/(pull-requests|issues|workflows)\/?$/.test(pathname) ||
+    utilityPages.some(({ path }) => pathname === path || pathname === `${path}/`)
   );
 }
 

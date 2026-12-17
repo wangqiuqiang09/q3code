@@ -1,0 +1,44 @@
+{
+  "be4d0064be8dfed6": [
+    "Conectado como ",
+    ["account"],
+    " · nenhum projeto vinculado ainda. Vincule um a uma equipe do ONES para listar as issues dele."
+  ],
+  "0608c2116b304820": "Falha ao carregar o grafo de commits.",
+  "73b91be7be458d59": "Grafo do Git",
+  "da218254fd8f3de8": "Abrir grafo do Git",
+  "237765185429228c": "Selecione um commit para ver os detalhes.",
+  "fcc675dbe55a5611": "Autor",
+  "47c501ea17c82fc1": "Data do commit",
+  "519ec66932ac6e85": "Commit",
+  "4c74564c387baa17": "Pais",
+  "e45a42efe3fb3374": "Refs",
+  "4500497be2111ed0": "Você não tem permissão para ler arquivos neste servidor.",
+  "ed8641f5acb095e1": "Nenhum arquivo alterado.",
+  "cd12775e711f5cbc": "Selecione um arquivo para ver as alterações.",
+  "9bbecec926c3b695": "Tentar novamente",
+  "61a3836875993116": "Nenhum commit para mostrar.",
+  "1a65e1665808dd48": "O grafo de commits foi cortado. Atualize para carregar o restante.",
+  "dc03102057f8ed2c": "Nenhum projeto para mostrar.",
+  "707019ccc7785f68": "Carregando refs...",
+  "8dfc8635a4ea9bc3": "Carregando mais refs...",
+  "669c523c18fcea29": [
+    [
+      "total",
+      "plural",
+      {
+        "one": ["Mostrando ", ["shown"], " de ", ["total"], " ref"],
+        "other": ["Mostrando ", ["shown"], " de ", ["total"], " refs"]
+      }
+    ]
+  ],
+  "b3b403f3da9bdafa": "Falha ao trocar de ref.",
+  "ade9e61c4ba82bd0": "Projeto",
+  "abe09be0859888d6": "atual",
+  "44f26bb2bf08326c": "Sem branch atual",
+  "91d4bb5c268624f3": "Atualizar",
+  "d193bf9b8b007cbf": ["Mudar para ", ["branch"], "?"],
+  "58e18fd95628e5dd": "Os arquivos deste checkout mudarão para corresponder ao branch.",
+  "d15d4ce9981708e9": "Cancelar",
+  "c4280e2f9ff0e319": "Trocar de branch"
+}

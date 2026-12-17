@@ -8,7 +8,10 @@
     "../../packages/shared/src/**/*.{ts,tsx}",
     "!../../packages/{client-runtime,shared}/src/**/*.test.{ts,tsx}",
     "!**/*.test.{ts,tsx}",
-    "!../mobile-nitro/src/**/*.test.{ts,tsx}"
+    "!../mobile-nitro/src/**/*.test.{ts,tsx}",
+    "!src/qqcode/**/*.{ts,tsx}",
+    "!../../packages/client-runtime/src/qqcode/**/*.{ts,tsx}",
+    "!../mobile-nitro/src/qqcode/**/*.{ts,tsx}"
   ],
   "files": {
     "gt": {

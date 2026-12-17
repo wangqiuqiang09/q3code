@@ -850,7 +850,7 @@ final class NavigationBarItemsView: UIView, UISearchResultsUpdating {
     }
     if leadingTitleBrand {
       if !(item.titleView is BrandTitleView) {
-        let brand = BrandTitleView(accessibilityTitle: leadingTitle)
+        let brand = BrandTitleView(title: leadingTitle)
         item.titleView = brand
         appliedTitleView = brand
       } else {
@@ -1002,16 +1002,15 @@ final class NavigationBarItemsView: UIView, UISearchResultsUpdating {
   }
 }
 
-/// apps/mobile's CompactBrandTitle: the T3 wordmark (15 pt tall), "Code" in 21 pt medium, and the
-/// build's stage badge, wrapped for iOS 26 UINavigationItem.titleView AutoLayout + scroll-edge fade.
+/// Matches the app title and stage badge in the React Native navigation bar.
 private final class BrandTitleView: UIView {
   private let stack = UIStackView()
 
-  init(accessibilityTitle: String) {
+  init(title: String) {
     super.init(frame: .zero)
     translatesAutoresizingMaskIntoConstraints = false
     isAccessibilityElement = true
-    accessibilityLabel = accessibilityTitle
+    accessibilityLabel = title
     accessibilityTraits = .header
 
     // Matches apps/mobile's RNSStackHeaderContentFactory: an empty native UILabel lets UIKit's
@@ -1037,25 +1036,16 @@ private final class BrandTitleView: UIView {
     stack.translatesAutoresizingMaskIntoConstraints = false
     addSubview(stack)
 
-    let mark = UIImageView(image: UIImage(named: "T3Wordmark"))
-    mark.tintColor = .label
-    mark.contentMode = .scaleAspectFit
-    mark.translatesAutoresizingMaskIntoConstraints = false
-    NSLayoutConstraint.activate([
-      mark.heightAnchor.constraint(equalToConstant: 15),
-      mark.widthAnchor.constraint(equalToConstant: 15 * 94.3941 / 56.96),
-    ])
-
-    let suffix = UILabel()
-    suffix.attributedText = NSAttributedString(
-      string: "Code",
+    let name = UILabel()
+    name.attributedText = NSAttributedString(
+      string: title,
       attributes: [
-        .font: UIFont.systemFont(ofSize: 21, weight: .medium),
-        .foregroundColor: UIColor.secondaryLabel,
+        .font: UIFont.systemFont(ofSize: 21, weight: .semibold),
+        .foregroundColor: UIColor.label,
         .kern: -0.5,
       ])
-    suffix.setContentHuggingPriority(.required, for: .horizontal)
-    suffix.setContentCompressionResistancePriority(.required, for: .horizontal)
+    name.setContentHuggingPriority(.required, for: .horizontal)
+    name.setContentCompressionResistancePriority(.required, for: .horizontal)
 
     let badge = UILabel()
     badge.attributedText = NSAttributedString(
@@ -1081,8 +1071,7 @@ private final class BrandTitleView: UIView {
       badge.bottomAnchor.constraint(equalTo: pill.bottomAnchor, constant: -2),
     ])
 
-    stack.addArrangedSubview(mark)
-    stack.addArrangedSubview(suffix)
+    stack.addArrangedSubview(name)
     stack.addArrangedSubview(pill)
 
     NSLayoutConstraint.activate([

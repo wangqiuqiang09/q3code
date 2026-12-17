@@ -243,21 +243,21 @@
       "bundles": ["desktop"],
       "license": "MIT",
       "name": "t3code-enhancer",
-      "noticeFile": "scripts/t3code-enhancer/LICENSE",
+      "noticeFile": "qqcode/enhancer/t3code-enhancer/LICENSE",
       "sourceUrl": "https://github.com/Barometer-2002/t3code-enhancer"
     },
     {
       "bundles": ["desktop"],
       "license": "ISC",
       "name": "Lucide icons (t3code-enhancer runtime)",
-      "noticeFile": "scripts/t3code-enhancer/licenses/Lucide.txt",
+      "noticeFile": "qqcode/enhancer/t3code-enhancer/licenses/Lucide.txt",
       "sourceUrl": "https://github.com/lucide-icons/lucide"
     },
     {
       "bundles": ["desktop"],
       "license": "MIT",
       "name": "T3 Code theme and runtime adaptations (t3code-enhancer)",
-      "noticeFile": "scripts/t3code-enhancer/licenses/T3-Code.txt",
+      "noticeFile": "qqcode/enhancer/t3code-enhancer/licenses/T3-Code.txt",
       "sourceUrl": "https://github.com/pingdotgg/t3code"
     }
   ],

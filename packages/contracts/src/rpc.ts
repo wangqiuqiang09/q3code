@@ -175,8 +175,6 @@ import {
   VcsInitInput,
   VcsListRefsInput,
   VcsListRefsResult,
-  VcsGetCommitGraphInput,
-  VcsGetCommitGraphResult,
   GitManagerServiceError,
   GitPreparePullRequestThreadInput,
   GitPreparePullRequestThreadResult,
@@ -192,6 +190,7 @@ import {
   VcsRefreshStatusResponse,
   VcsStatusStreamEvent,
 } from "./git.ts";
+import { VcsGetCommitGraphInput, VcsGetCommitGraphResult } from "./qqcode/gitGraph.ts";
 import {
   ReviewBranchCommitsInput,
   ReviewBranchCommitsResult,

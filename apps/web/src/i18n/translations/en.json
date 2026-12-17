@@ -3296,11 +3296,6 @@
     ["account"],
     " · no projects linked yet. Link one to a Jira project to list its issues."
   ],
-  "be4d0064be8dfed6": [
-    "Connected as ",
-    ["account"],
-    " · no projects linked yet. Link one to an ONES team to list its issues."
-  ],
   "38eeb45ad3f80152": [
     [
       "count",
@@ -6581,8 +6576,6 @@
   "5e80a98bcdfca4b7": "Open WSL folder",
   "62b66356b58cb841": "Open pull requests",
   "6e63446be265174c": "Open issues",
-  "73b91be7be458d59": "Git graph",
-  "da218254fd8f3de8": "Open git graph",
   "c239ef746faef305": "Use T3 Code in another app (MCP)",
   "c4a57796810f295b": "Open workflows",
   "cb786d50180baabf": "Open usage",
@@ -9033,7 +9026,6 @@
   "1b97c33e42a717f1": "The draft's environment is unavailable for transcript cleanup.",
   "1db011556ef33d67": "The original transcript was added.",
   "6efe47ed9a984825": "Transcript cleanup failed",
-  "0608c2116b304820": "Failed to load the commit graph.",
   "148bdf408bc16284": "The t3 command is unavailable.",
   "1fd1fd941607f813": "Failed to load the t3 command state.",
   "9b0bc9933df21dd0": "Desktop network access is unavailable.",
@@ -14367,20 +14359,6 @@
   "3f3beaaa9958fb00": "Project",
   "be82c3e203203181": "Anyone",
   "fcc675dbe55a5611": "Author",
-  "237765185429228c": "Select a commit to see its details.",
-  "47c501ea17c82fc1": "Committed",
-  "519ec66932ac6e85": "Commit",
-  "4c74564c387baa17": "Parents",
-  "e45a42efe3fb3374": "Refs",
-  "4500497be2111ed0": "You do not have permission to read files on this server.",
-  "ed8641f5acb095e1": "No changed files.",
-  "cd12775e711f5cbc": "Select a file to view its changes.",
-  "61a3836875993116": "No commits to show.",
-  "1a65e1665808dd48": "The commit graph was cut short. Refresh to load the rest.",
-  "dc03102057f8ed2c": "No projects to show.",
-  "44f26bb2bf08326c": "No current branch",
-  "d193bf9b8b007cbf": ["Switch to ", ["branch"], "?"],
-  "58e18fd95628e5dd": "The files in this checkout will change to match the branch.",
   "a11d1a8b55c4f3d4": "Pull request video",
   "308e55392bd026ba": [
     "Open attachment on",
@@ -19689,7 +19667,7 @@
   "2cc1ee6977e4b43a": "Approve the app on GitHub to finish signing in.",
   "7979a498bb621ce5": "A far higher GitHub API rate limit than a personal token or gh login.",
   "f3884f4e29e50718": "Sign in with GitHub",
-  "edf393ff951b533a": "Welcome to T3 Code",
+  "c7cdc09400dfe9c4": ["Welcome to ", ["product"]],
   "f932a5c20cca3fa7": "Sign in below for the best experience",
   "4ce0ed431793c08c": "Sign in with Google",
   "ac1c9d60f51adb0b": "Sign in with email",
@@ -21062,7 +21040,7 @@
   "c20dc0afc7217fec": "auto pull default branch current checkout fast forward upstream",
   "28245cf117e2dba3": "Default merge method",
   "05687ad16a38bd2d": "pull request merge squash rebase last selected",
-  "6b3784ba81f4824b": "linear jira ones issues tracker team api key connect bind project",
+  "8741aa00df2aae1a": "linear jira issues tracker team api key connect bind project",
   "c3b53d05717c10dd": "Source control",
   "21eb8942d936fa12": "Git fetch interval",
   "ae890328c0aa7f00": "automatic remote branch refresh background credentials security keys seconds off",
@@ -21162,7 +21140,7 @@
   "5d79960ab601b701": "Choose shortcut",
   "2fbd421139ce3c29": "Go back",
   "c4828c33d09ed09c": "Go forward",
-  "18600b36873c0a35": "T3 Code home",
+  "cd281a2db6d8d32f": [["product"], " home"],
   "aba2fe3ecdb4e1ed": [
     [
       "count",

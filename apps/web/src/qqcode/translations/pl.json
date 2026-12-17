@@ -1,0 +1,46 @@
+{
+  "be4d0064be8dfed6": [
+    "Połączono jako ",
+    ["account"],
+    " · brak powiązanych projektów. Powiąż jeden z zespołem ONES, aby wyświetlić jego zgłoszenia."
+  ],
+  "0608c2116b304820": "Nie udało się wczytać grafu commitów.",
+  "73b91be7be458d59": "Graf Git",
+  "da218254fd8f3de8": "Otwórz graf Git",
+  "237765185429228c": "Wybierz commit, aby zobaczyć jego szczegóły.",
+  "fcc675dbe55a5611": "Autor",
+  "47c501ea17c82fc1": "Data commita",
+  "519ec66932ac6e85": "Commit",
+  "4c74564c387baa17": "Rodzice",
+  "e45a42efe3fb3374": "Referencje",
+  "4500497be2111ed0": "Nie masz uprawnień do odczytywania plików na tym serwerze.",
+  "ed8641f5acb095e1": "Brak zmienionych plików.",
+  "cd12775e711f5cbc": "Wybierz plik, aby zobaczyć jego zmiany.",
+  "9bbecec926c3b695": "Ponów",
+  "61a3836875993116": "Brak commitów do wyświetlenia.",
+  "1a65e1665808dd48": "Graf commitów został skrócony. Odśwież, aby wczytać resztę.",
+  "dc03102057f8ed2c": "Brak projektów do wyświetlenia.",
+  "707019ccc7785f68": "Wczytywanie referencji...",
+  "8dfc8635a4ea9bc3": "Wczytywanie kolejnych referencji...",
+  "669c523c18fcea29": [
+    [
+      "total",
+      "plural",
+      {
+        "few": ["Wyświetlanie ", ["shown"], " z ", ["total"], " referencji"],
+        "many": ["Wyświetlanie ", ["shown"], " z ", ["total"], " referencji"],
+        "one": ["Wyświetlanie ", ["shown"], " z ", ["total"], " referencji"],
+        "other": ["Wyświetlanie ", ["shown"], " z ", ["total"], " referencji"]
+      }
+    ]
+  ],
+  "b3b403f3da9bdafa": "Nie udało się przełączyć referencji.",
+  "ade9e61c4ba82bd0": "Projekt",
+  "abe09be0859888d6": "bieżąca",
+  "44f26bb2bf08326c": "Brak bieżącej gałęzi",
+  "91d4bb5c268624f3": "Odśwież",
+  "d193bf9b8b007cbf": ["Przełączyć na ", ["branch"], "?"],
+  "58e18fd95628e5dd": "Pliki w tym checkoucie zmienią się, aby pasować do gałęzi.",
+  "d15d4ce9981708e9": "Anuluj",
+  "c4280e2f9ff0e319": "Przełącz gałąź"
+}

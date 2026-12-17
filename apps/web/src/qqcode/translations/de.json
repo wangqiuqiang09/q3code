@@ -1,0 +1,44 @@
+{
+  "be4d0064be8dfed6": [
+    "Verbunden als ",
+    ["account"],
+    " · noch keine Projekte verknüpft. Verknüpfe eines mit einem ONES-Team, um seine Issues aufzulisten."
+  ],
+  "0608c2116b304820": "Commit-Graph konnte nicht geladen werden.",
+  "73b91be7be458d59": "Git-Graph",
+  "da218254fd8f3de8": "Git-Graph öffnen",
+  "237765185429228c": "Wähle einen Commit aus, um seine Details zu sehen.",
+  "fcc675dbe55a5611": "Autor",
+  "47c501ea17c82fc1": "Commit-Datum",
+  "519ec66932ac6e85": "Commit",
+  "4c74564c387baa17": "Eltern",
+  "e45a42efe3fb3374": "Refs",
+  "4500497be2111ed0": "Du hast keine Berechtigung, Dateien auf diesem Server zu lesen.",
+  "ed8641f5acb095e1": "Keine geänderten Dateien.",
+  "cd12775e711f5cbc": "Wähle eine Datei aus, um ihre Änderungen anzuzeigen.",
+  "9bbecec926c3b695": "Wiederholen",
+  "61a3836875993116": "Keine Commits zum Anzeigen.",
+  "1a65e1665808dd48": "Der Commit-Graph wurde abgeschnitten. Aktualisiere, um den Rest zu laden.",
+  "dc03102057f8ed2c": "Keine Projekte zum Anzeigen.",
+  "707019ccc7785f68": "Refs werden geladen...",
+  "8dfc8635a4ea9bc3": "Weitere Refs werden geladen...",
+  "669c523c18fcea29": [
+    [
+      "total",
+      "plural",
+      {
+        "one": [["shown"], " von ", ["total"], " Ref angezeigt"],
+        "other": [["shown"], " von ", ["total"], " Refs angezeigt"]
+      }
+    ]
+  ],
+  "b3b403f3da9bdafa": "Ref konnte nicht gewechselt werden.",
+  "ade9e61c4ba82bd0": "Projekt",
+  "abe09be0859888d6": "aktuell",
+  "44f26bb2bf08326c": "Kein aktueller Branch",
+  "91d4bb5c268624f3": "Aktualisieren",
+  "d193bf9b8b007cbf": ["Zu ", ["branch"], " wechseln?"],
+  "58e18fd95628e5dd": "Die Dateien in diesem Checkout werden geändert, um dem Branch zu entsprechen.",
+  "d15d4ce9981708e9": "Abbrechen",
+  "c4280e2f9ff0e319": "Branch wechseln"
+}

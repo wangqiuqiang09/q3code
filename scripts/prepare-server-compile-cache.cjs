@@ -3,18 +3,12 @@ const { spawnSync } = require("node:child_process");
 const path = require("node:path");
 const fs = require("node:fs");
 const os = require("node:os");
-const { applyEnhancerToResources, resourcesDirFor } = require("./apply-t3code-enhancer.cjs");
 
 // afterPack runs before signing and installer creation, against the final ASAR layout.
 module.exports = async ({ appOutDir, electronPlatformName, arch, packager }) => {
   if (!["darwin", "win32", "linux"].includes(electronPlatformName)) {
     console.log(`[server-compile-cache] Skipping unsupported target ${electronPlatformName}`);
     return;
-  }
-  if (appOutDir && packager?.appInfo?.productFilename) {
-    applyEnhancerToResources(
-      resourcesDirFor(appOutDir, electronPlatformName, packager.appInfo.productFilename),
-    );
   }
   // Generating the cache runs the bundle, and a PR preview's bundle must never run next to signing secrets.
   if (process.env.T3CODE_DESKTOP_UNTRUSTED_BUNDLE === "true") {

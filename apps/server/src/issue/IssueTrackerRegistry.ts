@@ -11,6 +11,7 @@ import {
   type StandaloneIssueTrackerApi,
 } from "@t3tools/source-control-core/server/IssueTracker";
 
+import { standaloneIssueTrackers } from "../qqcode/issueTrackers.ts";
 import * as BuiltInDrivers from "../sourceControl/builtInDrivers.ts";
 import * as IssueTrackerHostLive from "./IssueTrackerHostLive.ts";
 
@@ -41,7 +42,7 @@ export function fromTrackers(
 const STANDALONE_TRACKERS = new Map([
   [IssueTrackerKind.make("linear"), () => import("@t3tools/issue-tracker-linear/server/driver")],
   [IssueTrackerKind.make("jira"), () => import("@t3tools/issue-tracker-jira/server/driver")],
-  [IssueTrackerKind.make("ones"), () => import("@t3tools/issue-tracker-ones/server/driver")],
+  ...standaloneIssueTrackers,
 ]);
 
 const make = Effect.gen(function* () {

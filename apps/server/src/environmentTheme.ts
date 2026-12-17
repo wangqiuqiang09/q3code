@@ -39,7 +39,7 @@ import * as Scope from "effect/Scope";
 import * as Stream from "effect/Stream";
 import { lock } from "proper-lockfile";
 
-import chatgptAppThemeJson from "./chatgptAppTheme.json" with { type: "json" };
+import { builtInEnvironmentThemes } from "./qqcode/themes/registry.ts";
 import * as ServerConfig from "./config.ts";
 import * as ServerSettings from "./serverSettings.ts";
 import { watchDirectoryPath } from "./watchDirectoryReplacements.ts";
@@ -50,14 +50,10 @@ const decodeEnvironmentThemeFileJsonExit = Schema.decodeUnknownExit(
 const encodeEnvironmentThemeFileJson = Schema.encodeEffect(
   fromJsonStringPretty(EnvironmentThemeFile),
 );
-const decodeEnvironmentThemeFile = Schema.decodeUnknownSync(EnvironmentThemeFile);
 const isEnvironmentThemeId = Schema.is(EnvironmentThemeId);
 
-const BUILT_IN_ENVIRONMENT_THEMES: ReadonlyArray<EnvironmentTheme> = [
-  { id: "chatgpt-app", ...decodeEnvironmentThemeFile(chatgptAppThemeJson) },
-];
 export const BUILT_IN_ENVIRONMENT_THEME_IDS: ReadonlySet<string> = new Set(
-  BUILT_IN_ENVIRONMENT_THEMES.map((theme) => theme.id),
+  builtInEnvironmentThemes.map((theme) => theme.id),
 );
 
 const THEME_FILE_SUFFIX = ".json";
@@ -378,7 +374,7 @@ const make = Effect.gen(function* () {
         environmentThemesDir,
         Ref.set(pathMissing, true),
       ).pipe(Effect.provideService(FileSystem.FileSystem, fs));
-      const themes = [...BUILT_IN_ENVIRONMENT_THEMES, ...publishedThemes];
+      const themes = [...builtInEnvironmentThemes, ...publishedThemes];
       // Compare the whole value so new fields cannot silently miss republishes.
       const [changed, next] = yield* Ref.modify(
         published,

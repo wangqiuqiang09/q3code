@@ -1,9 +1,10 @@
+import { issueTrackerPresentations } from "../../qqcode/issueTrackers";
 import type { IssueState, IssueTrackerKind } from "@t3tools/contracts";
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
 import { CircleCheckIcon, CircleDotIcon, CircleSlashIcon, TicketIcon } from "lucide-react";
 
 import { cn } from "~/lib/utils";
-import { JiraIcon, LinearIcon, OnesIcon, type Icon } from "~/components/Icons";
+import { JiraIcon, LinearIcon, type Icon } from "~/components/Icons";
 import { getSourceControlPresentationForKind } from "~/sourceControlPresentation";
 
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
@@ -12,10 +13,12 @@ import { PULL_REQUEST_STATE_PRESENTATION } from "../pullRequest/pullRequestIcons
 export const IssueGlyph = { issue: CircleDotIcon } as const;
 
 /** Name and mark per standalone tracker kind; one missing here falls back to its kind and a ticket. */
-const STANDALONE_TRACKERS: Partial<Record<string, { providerName: string; Icon: Icon }>> = {
+export const standaloneIssueTrackerPresentations: Partial<
+  Record<string, { providerName: string; Icon: Icon }>
+> = {
   linear: { providerName: "Linear", Icon: LinearIcon },
   jira: { providerName: "Jira", Icon: JiraIcon },
-  ones: { providerName: "ONES", Icon: OnesIcon },
+  ...issueTrackerPresentations,
 };
 
 /** A git host's tracker wears the host's own icon and name; a standalone tracker wears its kind. */
@@ -23,7 +26,9 @@ export function issueTrackerPresentation(tracker: IssueTrackerKind | string) {
   if (sourceControlClients.find(tracker) !== undefined) {
     return getSourceControlPresentationForKind(tracker);
   }
-  return STANDALONE_TRACKERS[tracker] ?? { providerName: tracker, Icon: TicketIcon };
+  return (
+    standaloneIssueTrackerPresentations[tracker] ?? { providerName: tracker, Icon: TicketIcon }
+  );
 }
 
 /**

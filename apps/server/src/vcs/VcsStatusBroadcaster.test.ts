@@ -102,7 +102,6 @@ function makeTestWorkflowService(
     resolvePullRequest: () => unimplemented("resolvePullRequest"),
     preparePullRequestThread: () => unimplemented("preparePullRequestThread"),
     listRefs: () => unimplemented("listRefs"),
-    getCommitGraph: () => unimplemented("getCommitGraph"),
     createWorktree: () => unimplemented("createWorktree"),
     updateWorktreeSubmodules: () => unimplemented("updateWorktreeSubmodules"),
     listLocalBranchNames: () => unimplemented("listLocalBranchNames"),

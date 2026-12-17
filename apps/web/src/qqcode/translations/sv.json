@@ -1,0 +1,44 @@
+{
+  "be4d0064be8dfed6": [
+    "Ansluten som ",
+    ["account"],
+    " · inga projekt länkade än. Länka ett till ett ONES-team för att lista dess ärenden."
+  ],
+  "0608c2116b304820": "Det gick inte att läsa in commit-grafen.",
+  "73b91be7be458d59": "Git-graf",
+  "da218254fd8f3de8": "Öppna Git-graf",
+  "237765185429228c": "Välj en commit för att se dess detaljer.",
+  "fcc675dbe55a5611": "Författare",
+  "47c501ea17c82fc1": "Commit-datum",
+  "519ec66932ac6e85": "Commit",
+  "4c74564c387baa17": "Föräldrar",
+  "e45a42efe3fb3374": "Refs",
+  "4500497be2111ed0": "Du har inte behörighet att läsa filer på den här servern.",
+  "ed8641f5acb095e1": "Inga ändrade filer.",
+  "cd12775e711f5cbc": "Välj en fil för att se dess ändringar.",
+  "9bbecec926c3b695": "Försök igen",
+  "61a3836875993116": "Inga commits att visa.",
+  "1a65e1665808dd48": "Commit-grafen avkortades. Uppdatera för att läsa in resten.",
+  "dc03102057f8ed2c": "Inga projekt att visa.",
+  "707019ccc7785f68": "Läser in refs...",
+  "8dfc8635a4ea9bc3": "Läser in fler refs...",
+  "669c523c18fcea29": [
+    [
+      "total",
+      "plural",
+      {
+        "one": ["Visar ", ["shown"], " av ", ["total"], " ref"],
+        "other": ["Visar ", ["shown"], " av ", ["total"], " refs"]
+      }
+    ]
+  ],
+  "b3b403f3da9bdafa": "Det gick inte att byta ref.",
+  "ade9e61c4ba82bd0": "Projekt",
+  "abe09be0859888d6": "aktuell",
+  "44f26bb2bf08326c": "Ingen aktuell gren",
+  "91d4bb5c268624f3": "Uppdatera",
+  "d193bf9b8b007cbf": ["Byta till ", ["branch"], "?"],
+  "58e18fd95628e5dd": "Filerna i den här utcheckningen ändras för att matcha grenen.",
+  "d15d4ce9981708e9": "Avbryt",
+  "c4280e2f9ff0e319": "Byt gren"
+}

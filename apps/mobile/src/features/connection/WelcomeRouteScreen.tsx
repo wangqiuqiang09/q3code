@@ -1,3 +1,4 @@
+import { productName } from "../../../../../qqcode/branding/product.ts";
 import { useAuth } from "@clerk/expo";
 import { useAtomValue } from "@effect/atom-react";
 import { useIsFocused, useNavigation } from "@react-navigation/native";
@@ -117,7 +118,7 @@ export function WelcomeRouteScreen() {
             className="text-center font-t3-bold"
             style={{ fontSize: 32, lineHeight: 39, letterSpacing: -1.25, color: colors.foreground }}
           >
-            {gt`Welcome to ${{ product: "T3 Code" }}`}
+            {gt`Welcome to ${{ product: productName }}`}
           </Text>
           <Text
             className="mt-3 max-w-[246px] text-center"

@@ -1,3 +1,4 @@
+import { productName } from "../../../../../../qqcode/branding/product.ts";
 import { useNavigation } from "@react-navigation/native";
 import { useGT } from "gt-react-native";
 import { useEffect } from "react";
@@ -61,7 +62,7 @@ export function ListSearchToolbar(props: {
   }, [searching, closeSearch, navigation, isTabActive, section]);
   return (
     <AppBar
-      title="T3 Code"
+      title={productName}
       titleContent={
         <WorkspaceConnectionTitle
           grow

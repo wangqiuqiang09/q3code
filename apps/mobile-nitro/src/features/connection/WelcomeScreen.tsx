@@ -1,3 +1,4 @@
+import { productName } from "../../../../../qqcode/branding/product.ts";
 import { msg } from "gt-i18n";
 import { ScrollView, ScrollViewContent, Text, useRootContext, View } from "nitro-ui-renderer";
 
@@ -68,7 +69,7 @@ export function WelcomeScreen(props: {
             numberOfLines={0}
             textAlign="center"
           >
-            {m(msg`Welcome to ${{ product: "T3 Code" }}`)}
+            {m(msg`Welcome to ${{ product: productName }}`)}
           </Text>
           <Text
             fontSize={17}

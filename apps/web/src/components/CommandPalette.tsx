@@ -1,3 +1,4 @@
+import { utilityPages } from "../qqcode/navigation";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { msg, T, useGT, useMessages, Var } from "gt-react";
 import { type MessageResolver } from "../i18n/messages";
@@ -74,7 +75,6 @@ import {
   FolderGit2Icon,
   FolderIcon,
   FolderPlusIcon,
-  GitBranchIcon,
   MessageSquareDashedIcon,
   LinkIcon,
   MessageSquareIcon,
@@ -2044,16 +2044,18 @@ function OpenCommandPaletteDialog(props: {
   }
 
   if (environments.some((environment) => environment.serverConfig !== null)) {
-    actionItems.push({
-      kind: "action",
-      value: "action:git-graph",
-      searchTerms: ["git graph", "git", "graph", "commits", "branches", "history", gt`Git graph`],
-      title: gt`Open git graph`,
-      icon: <GitBranchIcon className={ITEM_ICON_CLASS} />,
-      run: async () => {
-        await navigate({ to: "/git-graph", search: { project: undefined } });
-      },
-    });
+    for (const page of utilityPages) {
+      actionItems.push({
+        kind: "action",
+        value: page.id,
+        searchTerms: [...page.keywords, messages(page.label)],
+        title: messages(page.command),
+        icon: <page.icon className={ITEM_ICON_CLASS} />,
+        run: async () => {
+          await navigate(page.target);
+        },
+      });
+    }
   }
 
   actionItems.push({

@@ -1,0 +1,44 @@
+{
+  "be4d0064be8dfed6": [
+    "Connected as ",
+    ["account"],
+    " · no projects linked yet. Link one to an ONES team to list its issues."
+  ],
+  "0608c2116b304820": "Failed to load the commit graph.",
+  "73b91be7be458d59": "Git graph",
+  "da218254fd8f3de8": "Open git graph",
+  "237765185429228c": "Select a commit to see its details.",
+  "fcc675dbe55a5611": "Author",
+  "47c501ea17c82fc1": "Committed",
+  "519ec66932ac6e85": "Commit",
+  "4c74564c387baa17": "Parents",
+  "e45a42efe3fb3374": "Refs",
+  "4500497be2111ed0": "You do not have permission to read files on this server.",
+  "ed8641f5acb095e1": "No changed files.",
+  "cd12775e711f5cbc": "Select a file to view its changes.",
+  "9bbecec926c3b695": "Retry",
+  "61a3836875993116": "No commits to show.",
+  "1a65e1665808dd48": "The commit graph was cut short. Refresh to load the rest.",
+  "dc03102057f8ed2c": "No projects to show.",
+  "707019ccc7785f68": "Loading refs...",
+  "8dfc8635a4ea9bc3": "Loading more refs...",
+  "669c523c18fcea29": [
+    [
+      "total",
+      "plural",
+      {
+        "one": ["Showing ", ["shown"], " of ", ["total"], " refs"],
+        "other": ["Showing ", ["shown"], " of ", ["total"], " refs"]
+      }
+    ]
+  ],
+  "b3b403f3da9bdafa": "Failed to switch ref.",
+  "ade9e61c4ba82bd0": "Project",
+  "abe09be0859888d6": "current",
+  "44f26bb2bf08326c": "No current branch",
+  "91d4bb5c268624f3": "Refresh",
+  "d193bf9b8b007cbf": ["Switch to ", ["branch"], "?"],
+  "58e18fd95628e5dd": "The files in this checkout will change to match the branch.",
+  "d15d4ce9981708e9": "Cancel",
+  "c4280e2f9ff0e319": "Switch branch"
+}

@@ -3418,11 +3418,6 @@
     ["account"],
     " · noch keine Projekte verknüpft. Verknüpfe eines mit einem Jira-Projekt, um seine Issues aufzulisten."
   ],
-  "be4d0064be8dfed6": [
-    "Verbunden als ",
-    ["account"],
-    " · noch keine Projekte verknüpft. Verknüpfe eines mit einem ONES-Team, um seine Issues aufzulisten."
-  ],
   "38eeb45ad3f80152": [
     [
       "count",
@@ -6784,8 +6779,6 @@
   "5e80a98bcdfca4b7": "WSL-Ordner öffnen",
   "62b66356b58cb841": "Pull Requests öffnen",
   "6e63446be265174c": "Issues öffnen",
-  "73b91be7be458d59": "Git-Graph",
-  "da218254fd8f3de8": "Git-Graph öffnen",
   "c239ef746faef305": "T3 Code in einer anderen App verwenden (MCP)",
   "c4a57796810f295b": "Workflows öffnen",
   "cb786d50180baabf": "Nutzung öffnen",
@@ -9270,7 +9263,6 @@
   "1b97c33e42a717f1": "Die Umgebung des Entwurfs ist für die Transkriptbereinigung nicht verfügbar.",
   "1db011556ef33d67": "Das ursprüngliche Transkript wurde eingefügt.",
   "6efe47ed9a984825": "Transkriptbereinigung fehlgeschlagen",
-  "0608c2116b304820": "Commit-Graph konnte nicht geladen werden.",
   "148bdf408bc16284": "Der t3-Befehl ist nicht verfügbar.",
   "1fd1fd941607f813": "Der Status des t3-Befehls konnte nicht geladen werden.",
   "9b0bc9933df21dd0": "Netzwerkzugriff des Desktops ist nicht verfügbar.",
@@ -14645,20 +14637,6 @@
   "3f3beaaa9958fb00": "Projekt",
   "be82c3e203203181": "Beliebig",
   "fcc675dbe55a5611": "Autor",
-  "237765185429228c": "Wähle einen Commit aus, um seine Details zu sehen.",
-  "47c501ea17c82fc1": "Commit-Datum",
-  "519ec66932ac6e85": "Commit",
-  "4c74564c387baa17": "Eltern",
-  "e45a42efe3fb3374": "Refs",
-  "4500497be2111ed0": "Du hast keine Berechtigung, Dateien auf diesem Server zu lesen.",
-  "ed8641f5acb095e1": "Keine geänderten Dateien.",
-  "cd12775e711f5cbc": "Wähle eine Datei aus, um ihre Änderungen anzuzeigen.",
-  "61a3836875993116": "Keine Commits zum Anzeigen.",
-  "1a65e1665808dd48": "Der Commit-Graph wurde abgeschnitten. Aktualisiere, um den Rest zu laden.",
-  "dc03102057f8ed2c": "Keine Projekte zum Anzeigen.",
-  "44f26bb2bf08326c": "Kein aktueller Branch",
-  "d193bf9b8b007cbf": ["Zu ", ["branch"], " wechseln?"],
-  "58e18fd95628e5dd": "Die Dateien in diesem Checkout werden geändert, um dem Branch zu entsprechen.",
   "a11d1a8b55c4f3d4": "Pull-Request-Video",
   "308e55392bd026ba": [
     "Anhang auf",
@@ -19982,7 +19960,7 @@
   "2cc1ee6977e4b43a": "Genehmige die App auf GitHub, um die Anmeldung abzuschließen.",
   "7979a498bb621ce5": "Ein deutlich höheres GitHub-API-Ratenlimit als ein persönliches Token oder gh login.",
   "f3884f4e29e50718": "Mit GitHub anmelden",
-  "edf393ff951b533a": "Willkommen bei T3 Code",
+  "c7cdc09400dfe9c4": ["Willkommen bei ", ["product"]],
   "f932a5c20cca3fa7": "Melde dich unten an, um T3 Code optimal zu nutzen",
   "4ce0ed431793c08c": "Mit Google anmelden",
   "ac1c9d60f51adb0b": "Mit E-Mail anmelden",
@@ -21400,7 +21378,7 @@
   "c20dc0afc7217fec": "automatisch pullen standard-branch aktueller checkout fast forward upstream",
   "28245cf117e2dba3": "Standard-Merge-Methode",
   "05687ad16a38bd2d": "pull request merge squash rebase zuletzt gewählt",
-  "6b3784ba81f4824b": "linear jira ones issues tracker team api-schlüssel verbinden zuordnen projekt",
+  "8741aa00df2aae1a": "linear jira issues tracker team api-schlüssel verbinden zuordnen projekt",
   "c3b53d05717c10dd": "Versionskontrolle",
   "21eb8942d936fa12": "Git-Fetch-Intervall",
   "ae890328c0aa7f00": "automatisch remote branch aktualisieren hintergrund zugangsdaten sicherheitsschlüssel sekunden aus",
@@ -21514,7 +21492,7 @@
   "5d79960ab601b701": "Tastenkürzel wählen",
   "2fbd421139ce3c29": "Zurück",
   "c4828c33d09ed09c": "Vorwärts",
-  "18600b36873c0a35": "T3-Code-Startseite",
+  "cd281a2db6d8d32f": [["product"], "-Startseite"],
   "aba2fe3ecdb4e1ed": [
     [
       "count",
