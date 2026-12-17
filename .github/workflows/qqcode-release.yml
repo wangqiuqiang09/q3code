@@ -70,7 +70,7 @@ jobs:
             cp "release/QQ-Code-$VERSION-x64.exe" "release/QQ-Code-$VERSION-x64-portable.exe" release/*.exe.blockmap release/latest.yml artifacts/
           else
             vp run dist:desktop:artifact --platform linux --target AppImage --arch x64 --build-version "$VERSION" --verbose
-            cp release/QQ-Code-x64.AppImage release/*.deb release/latest-linux.yml artifacts/
+            cp release/*.AppImage release/*.deb release/latest-linux.yml artifacts/
           fi
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
         if: matrix.platform == 'android'
