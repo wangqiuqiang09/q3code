@@ -26,6 +26,7 @@ interface CommitDetailPanelProps {
   readonly cwd: string | null;
   readonly commit: VcsCommitGraphCommit | null;
   readonly workingTree: boolean;
+  readonly workingTreeBaseSha: string | null;
   readonly comparisonBaseSha: string | null;
   readonly loadedShas: ReadonlySet<string>;
   readonly onSelectParent: (sha: string) => void;
@@ -36,6 +37,7 @@ export function CommitDetailPanel({
   cwd,
   commit,
   workingTree,
+  workingTreeBaseSha,
   comparisonBaseSha,
   loadedShas,
   onSelectParent,
@@ -58,7 +60,11 @@ export function CommitDetailPanel({
   const target =
     cwd !== null && (commit !== null || workingTree)
       ? commit === null
-        ? { cwd, sourceKind: "working-tree" as const }
+        ? {
+            cwd,
+            sourceKind: "working-tree" as const,
+            ...(workingTreeBaseSha ? { workingTreeBaseSha } : {}),
+          }
         : { cwd, commitSha: commit.sha, ...(comparisonBaseSha ? { comparisonBaseSha } : {}) }
       : null;
 
@@ -73,10 +79,9 @@ export function CommitDetailPanel({
     messages,
   );
   const filesSource = filesQuery.data?.sources.find((source) => source.kind === sourceKind);
+  const expectedBase = comparisonBaseSha ?? workingTreeBaseSha;
   const comparisonUnsupported =
-    comparisonBaseSha !== null &&
-    filesSource !== undefined &&
-    filesSource.baseRef !== comparisonBaseSha;
+    expectedBase !== null && filesSource !== undefined && filesSource.baseRef !== expectedBase;
   const files = comparisonUnsupported ? [] : (filesSource?.files ?? []);
   const selectedFile = files.find((file) => file.path === selectedPath) ?? files[0] ?? null;
   const reviewActive = !workingTree && reviewedPaths !== null;
@@ -99,7 +104,7 @@ export function CommitDetailPanel({
             preview,
             cacheKey: JSON.stringify([
               commit?.sha,
-              comparisonBaseSha,
+              expectedBase,
               selectedFile.path,
               selectedFile.previousPath,
             ]),
@@ -119,8 +124,7 @@ export function CommitDetailPanel({
   );
   const patchSource = patchQuery.data;
   const renderablePatch =
-    selectedFile === null ||
-    (comparisonBaseSha !== null && patchSource?.baseRef !== comparisonBaseSha)
+    selectedFile === null || (expectedBase !== null && patchSource?.baseRef !== expectedBase)
       ? null
       : getRenderablePatch(patchSource?.diff, "git-graph", {}, messages);
   const diffEntries =
@@ -244,7 +248,7 @@ export function CommitDetailPanel({
             </div>
           ) : comparisonUnsupported ? (
             <p role="status" className="p-4 text-sm text-muted-foreground">
-              <T>This server does not support comparing two commits.</T>
+              <T>This server does not support this comparison.</T>
             </p>
           ) : files.length === 0 ? (
             <div className="flex min-h-0 flex-1 items-center justify-center p-4 text-sm text-muted-foreground">
@@ -316,9 +320,9 @@ export function CommitDetailPanel({
                   <div className="flex min-h-0 flex-1 items-center justify-center p-4">
                     <Spinner size="md" tone="muted" />
                   </div>
-                ) : comparisonBaseSha !== null && patchSource?.baseRef !== comparisonBaseSha ? (
+                ) : expectedBase !== null && patchSource?.baseRef !== expectedBase ? (
                   <p role="status" className="p-4 text-sm text-muted-foreground">
-                    <T>This server does not support comparing two commits.</T>
+                    <T>This server does not support this comparison.</T>
                   </p>
                 ) : renderablePatch?.kind === "files" ? (
                   <StyledDiffCodeView<undefined>

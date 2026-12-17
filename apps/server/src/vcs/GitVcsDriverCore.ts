@@ -7426,6 +7426,7 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
     JSON.stringify([
       input.cwd,
       input.baseRef ?? null,
+      input.workingTreeBaseSha ?? null,
       input.sourceKind ?? null,
       input.ignoreWhitespace === true,
       input.metadataOnly === true,
@@ -8492,7 +8493,19 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
       };
     }
 
-    const dirtyRef = sourceKind === "branch-range" ? null : "HEAD";
+    const workingTreeBase = input.workingTreeBaseSha;
+    if (workingTreeBase !== undefined && sourceKind !== "working-tree") {
+      return yield* reviewCommitError(
+        cwd,
+        "The working tree comparison requires the working tree source.",
+      );
+    }
+    const dirtyRef =
+      workingTreeBase !== undefined
+        ? (yield* resolveReviewCommit(cwd, workingTreeBase, false)).sha
+        : sourceKind === "branch-range"
+          ? null
+          : "HEAD";
     const review =
       tracked?.review ??
       (sourceKind === "working-tree"
@@ -8695,7 +8708,7 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
         id: "working-tree",
         kind: "working-tree",
         title: "Uncommitted",
-        baseRef: "HEAD",
+        baseRef: dirtyRef ?? "HEAD",
         headRef: null,
         diff: dirtyDiff,
         ...(dirtyFiles === undefined ? {} : { files: dirtyFiles }),

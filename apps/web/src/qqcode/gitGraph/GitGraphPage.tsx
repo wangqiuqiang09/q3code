@@ -81,13 +81,14 @@ function GitGraphProjectView({
   const [comparisonBaseSha, setComparisonBaseSha] = useState<string | null>(null);
   const [choosingComparison, setChoosingComparison] = useState(false);
   const [workingTree, setWorkingTree] = useState(false);
+  const [workingTreeBaseSha, setWorkingTreeBaseSha] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const environmentId = project.environmentId;
   const cwd = project.workspaceRoot;
   const statusQuery = useEnvironmentQuery(vcsEnvironment.status({ environmentId, input: { cwd } }));
   const status = statusQuery.data?.isRepo ? statusQuery.data : null;
   const hasWorkingTreeChanges = status?.hasWorkingTreeChanges === true;
-  const showWorkingTree = workingTree && hasWorkingTreeChanges;
+  const showWorkingTree = workingTree && (hasWorkingTreeChanges || workingTreeBaseSha !== null);
   const isStatusLoading =
     statusQuery.isPending && statusQuery.data === null && statusQuery.error === null;
   const commitGraph = useCommitGraphPages({
@@ -125,7 +126,12 @@ function GitGraphProjectView({
     if (showWorkingTree) {
       const preview = {
         environmentId,
-        input: { cwd, sourceKind: "working-tree" as const, metadataOnly: true },
+        input: {
+          cwd,
+          sourceKind: "working-tree" as const,
+          metadataOnly: true,
+          ...(workingTreeBaseSha ? { workingTreeBaseSha } : {}),
+        },
       };
       reviewEnvironment.markDiffPreviewUserRefresh(appAtomRegistry, preview);
       appAtomRegistry.refresh(reviewEnvironment.diffPreview(preview));
@@ -327,6 +333,7 @@ function GitGraphProjectView({
           className="shrink-0 border-b border-border/60 px-3 py-1.5 text-left text-xs font-medium hover:bg-accent/60 aria-pressed:bg-accent"
           onClick={() => {
             clearComparison();
+            setWorkingTreeBaseSha(null);
             setWorkingTree(true);
           }}
         >
@@ -388,6 +395,18 @@ function GitGraphProjectView({
                   : gt`Compare with another commit`}
               </Button>
             )}
+            {comparisonBase === null && !choosingComparison ? (
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => {
+                  setWorkingTreeBaseSha(selectedCommit.sha);
+                  setWorkingTree(true);
+                }}
+              >
+                <T>Compare working tree with this commit</T>
+              </Button>
+            ) : null}
             {commitGraph.scopeApplied && comparisonBase === null && !choosingComparison ? (
               <CreateCommitRef
                 key={selectedCommit.sha}
@@ -399,16 +418,26 @@ function GitGraphProjectView({
             ) : null}
           </div>
         ) : null}
+        {showWorkingTree && workingTreeBaseSha !== null ? (
+          <div className="flex items-center gap-2 border-b px-3 py-1 text-xs">
+            <T>Working tree compared with</T>
+            <span className="font-mono">{workingTreeBaseSha.slice(0, 7)}</span>
+            <Button size="sm" variant="ghost" onClick={() => setWorkingTree(false)}>
+              <T>Clear comparison</T>
+            </Button>
+          </div>
+        ) : null}
         <CommitDetailPanel
           key={
             showWorkingTree
-              ? "working-tree"
+              ? `working-tree:${workingTreeBaseSha ?? ""}`
               : `${selectedCommit?.sha ?? "none"}:${comparisonBase ?? ""}`
           }
           environmentId={environmentId}
           cwd={cwd}
           commit={showWorkingTree ? null : selectedCommit}
           workingTree={showWorkingTree}
+          workingTreeBaseSha={showWorkingTree ? workingTreeBaseSha : null}
           comparisonBaseSha={comparisonBase}
           onSelectParent={(sha) =>
             jumpToIndex(commitGraph.commits.findIndex((commit) => commit.sha === sha))

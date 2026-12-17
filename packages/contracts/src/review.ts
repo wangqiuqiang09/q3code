@@ -26,6 +26,9 @@ export const ReviewDiffPreviewInput = Schema.Struct({
   comparisonBaseSha: Schema.optionalKey(
     Schema.String.check(Schema.isPattern(/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/)),
   ),
+  workingTreeBaseSha: Schema.optionalKey(
+    Schema.String.check(Schema.isPattern(/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/)),
+  ),
   ignoreWhitespace: Schema.optionalKey(Schema.Boolean),
   sourceKind: Schema.optionalKey(Schema.Literals(["working-tree", "branch-range"])),
   trackedOnly: Schema.optionalKey(Schema.Boolean),

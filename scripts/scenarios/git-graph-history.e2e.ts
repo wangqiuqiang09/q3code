@@ -85,6 +85,13 @@ test(
     const refresh = screen.getByRole("button", "Refresh", { exact: true });
     await refresh.tap();
     await expect.poll(patch).toContain("refreshed endpoint");
+    await alpha.tap();
+    await screen
+      .getByRole("button", "Compare working tree with this commit", { exact: true })
+      .tap();
+    await expect.poll(patch).toContain("alpha endpoint");
+    await expect.poll(patch).toContain("refreshed endpoint");
+    await screen.getByRole("button", "Clear comparison", { exact: true }).tap();
 
     const remotePath = `${project}/.git/graph-scenario-remote.git`;
     await runPromise(
