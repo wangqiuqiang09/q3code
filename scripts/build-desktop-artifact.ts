@@ -3,7 +3,7 @@
 
 import { productName } from "../qqcode/branding/product.ts";
 import { qqcodeBrandAssets } from "../qqcode/branding/assets.ts";
-import { desktopAfterPack, desktopArtifactName } from "../qqcode/build/desktop.ts";
+import { desktopAfterPack, desktopArtifactName } from "../qqcode/packaging/desktop.ts";
 import * as NodeFSP from "node:fs/promises";
 import * as NodeCrypto from "node:crypto";
 import * as NodeModule from "node:module";
