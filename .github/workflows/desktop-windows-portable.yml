@@ -63,6 +63,7 @@ jobs:
       - name: Build portable artifact
         shell: bash
         env:
+          T3CODE_DESKTOP_SIGNED: ${{ startsWith(github.ref_name, 'portable-unsigned-') && 'false' || 'true' }}
           AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
           AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
           AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
