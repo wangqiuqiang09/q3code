@@ -1,6 +1,6 @@
 import type { Icon } from "../components/Icons";
 
-export const OnesIcon: Icon = (props) => (
+const OnesIcon: Icon = (props) => (
   <svg {...props} viewBox="0 0 24 24" fill="none">
     <path
       fill="currentColor"
