@@ -1,7 +1,10 @@
 import type { EnvironmentId, ReviewDiffFileStat, VcsCommitGraphCommit } from "@t3tools/contracts";
+import * as Schema from "effect/Schema";
 import { T, useMessages } from "gt-react";
 import { useState } from "react";
 
+import { useLocalStorage } from "~/hooks/useLocalStorage";
+import { useCopyToClipboard } from "~/hooks/useCopyToClipboard";
 import { useClientSettings } from "~/hooks/useSettings";
 import { useRenderedAppearance } from "~/hooks/useTheme";
 import { buildFileDiffEntries, getRenderablePatch, useDiffThemeName } from "~/lib/diffRendering";
@@ -13,15 +16,30 @@ import { reviewEnvironment } from "~/state/review";
 import { formatDateTimeTimestamp } from "~/timestampFormat";
 
 import { StyledDiffCodeView } from "../../components/diffs/StyledDiffCodeView";
+import { Button } from "../../components/ui/button";
 import { Spinner } from "../../components/ui/spinner";
+
+const ReviewedPaths = Schema.NullOr(Schema.Array(Schema.String));
 
 interface CommitDetailPanelProps {
   readonly environmentId: EnvironmentId | null;
   readonly cwd: string | null;
   readonly commit: VcsCommitGraphCommit | null;
+  readonly workingTree: boolean;
+  readonly comparisonBaseSha: string | null;
+  readonly loadedShas: ReadonlySet<string>;
+  readonly onSelectParent: (sha: string) => void;
 }
 
-export function CommitDetailPanel({ environmentId, cwd, commit }: CommitDetailPanelProps) {
+export function CommitDetailPanel({
+  environmentId,
+  cwd,
+  commit,
+  workingTree,
+  comparisonBaseSha,
+  loadedShas,
+  onSelectParent,
+}: CommitDetailPanelProps) {
   const messages = useMessages();
   const renderedTheme = useRenderedAppearance();
   const diffThemeName = useDiffThemeName(renderedTheme);
@@ -29,44 +47,82 @@ export function CommitDetailPanel({ environmentId, cwd, commit }: CommitDetailPa
   const { canReadFiles } = useFilesystemReadAccess(environmentId);
   const [selectedPath, setSelectedPath] = useState<string | null>(null);
 
+  const { copyToClipboard, isCopied } = useCopyToClipboard();
+  const { copyToClipboard: copyFilePath, isCopied: isFilePathCopied } = useCopyToClipboard();
+  const [reviewedPaths, setReviewedPaths] = useLocalStorage(
+    `qqcode:git-graph-review:${JSON.stringify([environmentId, cwd, comparisonBaseSha, commit?.sha])}`,
+    null,
+    ReviewedPaths,
+  );
+  const sourceKind = workingTree ? "working-tree" : "commit";
+  const target =
+    cwd !== null && (commit !== null || workingTree)
+      ? commit === null
+        ? { cwd, sourceKind: "working-tree" as const }
+        : { cwd, commitSha: commit.sha, ...(comparisonBaseSha ? { comparisonBaseSha } : {}) }
+      : null;
+
+  const preview = target ? { ...target, metadataOnly: true } : null;
   const filesQuery = useEnvironmentQuery(
-    commit !== null && canReadFiles && environmentId !== null && cwd !== null
+    preview && canReadFiles && environmentId !== null
       ? reviewEnvironment.diffPreview({
           environmentId,
-          input: { cwd, commitSha: commit.sha, metadataOnly: true },
+          input: preview,
         })
       : null,
     messages,
   );
-  const files = filesQuery.data?.sources[0]?.files ?? [];
-  const selectedFile = files.find((file) => file.path === selectedPath) ?? null;
+  const filesSource = filesQuery.data?.sources.find((source) => source.kind === sourceKind);
+  const comparisonUnsupported =
+    comparisonBaseSha !== null &&
+    filesSource !== undefined &&
+    filesSource.baseRef !== comparisonBaseSha;
+  const files = comparisonUnsupported ? [] : (filesSource?.files ?? []);
+  const selectedFile = files.find((file) => file.path === selectedPath) ?? files[0] ?? null;
+  const reviewActive = !workingTree && reviewedPaths !== null;
+  const isFileReviewed =
+    selectedFile !== null && reviewedPaths?.includes(selectedFile.path) === true;
+  const toggleReviewed = (path: string) =>
+    setReviewedPaths((current) =>
+      current === null
+        ? null
+        : current.includes(path)
+          ? current.filter((candidate) => candidate !== path)
+          : [...current, path],
+    );
 
   const patchQuery = useEnvironmentQuery(
-    commit !== null &&
-      canReadFiles &&
-      environmentId !== null &&
-      cwd !== null &&
-      selectedFile !== null
-      ? reviewEnvironment.diffPreview({
+    target && preview && canReadFiles && environmentId !== null && selectedFile !== null
+      ? reviewEnvironment.diffFilePatch({
           environmentId,
           input: {
-            cwd,
-            commitSha: commit.sha,
-            file: {
-              path: selectedFile.path,
-              previousPath: selectedFile.previousPath,
-              sourceKind: "commit",
-              ...(selectedFile.changeType ? { changeType: selectedFile.changeType } : {}),
+            preview,
+            cacheKey: JSON.stringify([
+              commit?.sha,
+              comparisonBaseSha,
+              selectedFile.path,
+              selectedFile.previousPath,
+            ]),
+            request: {
+              ...target,
+              file: {
+                path: selectedFile.path,
+                previousPath: selectedFile.previousPath,
+                sourceKind,
+                ...(selectedFile.changeType ? { changeType: selectedFile.changeType } : {}),
+              },
             },
           },
         })
       : null,
     messages,
   );
+  const patchSource = patchQuery.data;
   const renderablePatch =
-    selectedFile === null
+    selectedFile === null ||
+    (comparisonBaseSha !== null && patchSource?.baseRef !== comparisonBaseSha)
       ? null
-      : getRenderablePatch(patchQuery.data?.sources[0]?.diff, "git-graph", {}, messages);
+      : getRenderablePatch(patchSource?.diff, "git-graph", {}, messages);
   const diffEntries =
     renderablePatch?.kind === "files" ? buildFileDiffEntries(renderablePatch.files) : [];
   const diffItems = diffEntries.map(({ fileDiff, fileKey, fileVersion }) => ({
@@ -76,7 +132,7 @@ export function CommitDetailPanel({ environmentId, cwd, commit }: CommitDetailPa
     version: fileVersion,
   }));
 
-  if (commit === null) {
+  if (commit === null && !workingTree) {
     return (
       <div className="flex min-h-0 min-w-0 flex-1 items-center justify-center p-4 text-sm text-muted-foreground">
         <T>Select a commit to see its details.</T>
@@ -86,78 +142,98 @@ export function CommitDetailPanel({ environmentId, cwd, commit }: CommitDetailPa
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <div className="shrink-0 space-y-2 border-b border-border/60 p-3">
-        <h2 className="text-sm font-semibold break-words text-foreground">{commit.subject}</h2>
-        {commit.body.trim().length > 0 ? (
-          <p className="whitespace-pre-wrap break-words text-xs text-muted-foreground">
-            {commit.body}
-          </p>
-        ) : null}
-        <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-xs">
-          <dt className="text-muted-foreground">
-            <T>Author</T>
-          </dt>
-          <dd className="min-w-0 break-words text-foreground">
-            {commit.authorName}
-            {commit.authorEmail.length > 0 ? (
-              <span className="text-muted-foreground">{` <${commit.authorEmail}>`}</span>
+      {commit === null ? null : (
+        <details className="max-h-[40%] shrink-0 overflow-auto border-b border-border/60 px-3 py-1.5">
+          <summary className="cursor-pointer break-words text-xs font-semibold text-foreground">
+            {commit.subject}
+          </summary>
+          {commit.body.trim().length > 0 ? (
+            <p className="whitespace-pre-wrap break-words text-xs text-muted-foreground">
+              {commit.body}
+            </p>
+          ) : null}
+          <dl className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-xs">
+            <dt className="text-muted-foreground">
+              <T>Author</T>
+            </dt>
+            <dd className="min-w-0 break-words text-foreground">
+              {commit.authorName}
+              {commit.authorEmail.length > 0 ? (
+                <span className="text-muted-foreground">{` <${commit.authorEmail}>`}</span>
+              ) : null}
+            </dd>
+            <dt className="text-muted-foreground">
+              <T>Committed</T>
+            </dt>
+            <dd className="min-w-0 text-foreground">
+              <time dateTime={commit.committedAt}>
+                {formatDateTimeTimestamp(commit.committedAt, timestampFormat)}
+              </time>
+            </dd>
+            <dt className="text-muted-foreground">
+              <T>Commit</T>
+            </dt>
+            <dd className="flex min-w-0 flex-wrap items-center gap-2 font-mono break-all text-foreground">
+              <span>{commit.sha}</span>
+              <Button size="sm" variant="ghost" onClick={() => copyToClipboard(commit.sha)}>
+                {isCopied ? <T>Copied</T> : <T>Copy SHA</T>}
+              </Button>
+            </dd>
+            {commit.parents.length > 0 ? (
+              <>
+                <dt className="text-muted-foreground">
+                  <T>Parents</T>
+                </dt>
+                <dd className="flex min-w-0 flex-wrap gap-1.5 font-mono text-foreground">
+                  {commit.parents.map((parent) =>
+                    loadedShas.has(parent) ? (
+                      <button
+                        key={parent}
+                        type="button"
+                        className="underline underline-offset-2"
+                        onClick={() => onSelectParent(parent)}
+                      >
+                        {parent.slice(0, 7)}
+                      </button>
+                    ) : (
+                      <span key={parent}>{parent.slice(0, 7)}</span>
+                    ),
+                  )}
+                </dd>
+              </>
             ) : null}
-          </dd>
-          <dt className="text-muted-foreground">
-            <T>Committed</T>
-          </dt>
-          <dd className="min-w-0 text-foreground">
-            <time dateTime={commit.committedAt}>
-              {formatDateTimeTimestamp(commit.committedAt, timestampFormat)}
-            </time>
-          </dd>
-          <dt className="text-muted-foreground">
-            <T>Commit</T>
-          </dt>
-          <dd className="min-w-0 font-mono break-all text-foreground">{commit.sha}</dd>
-          {commit.parents.length > 0 ? (
-            <>
-              <dt className="text-muted-foreground">
-                <T>Parents</T>
-              </dt>
-              <dd className="flex min-w-0 flex-wrap gap-1.5 font-mono text-foreground">
-                {commit.parents.map((parent) => (
-                  <span key={parent}>{parent.slice(0, 7)}</span>
-                ))}
-              </dd>
-            </>
-          ) : null}
-          {commit.refs.length > 0 ? (
-            <>
-              <dt className="text-muted-foreground">
-                <T>Refs</T>
-              </dt>
-              <dd className="flex min-w-0 flex-wrap gap-1.5">
-                {commit.refs.map((ref) => (
-                  <span
-                    key={`${ref.kind}:${ref.name}`}
-                    className={cn(
-                      "max-w-32 truncate rounded px-1.5 py-0.5 text-3xs leading-none",
-                      ref.kind === "local"
-                        ? "bg-primary text-primary-foreground"
-                        : "border border-border text-muted-foreground",
-                    )}
-                  >
-                    {ref.name}
-                  </span>
-                ))}
-              </dd>
-            </>
-          ) : null}
-        </dl>
-      </div>
+            {commit.refs.length > 0 ? (
+              <>
+                <dt className="text-muted-foreground">
+                  <T>Refs</T>
+                </dt>
+                <dd className="flex min-w-0 flex-wrap gap-1.5">
+                  {commit.refs.map((ref) => (
+                    <span
+                      key={`${ref.kind}:${ref.name}`}
+                      className={cn(
+                        "max-w-32 truncate rounded px-1.5 py-0.5 text-3xs leading-none",
+                        ref.kind === "local"
+                          ? "bg-primary text-primary-foreground"
+                          : "border border-border text-muted-foreground",
+                      )}
+                    >
+                      {ref.name}
+                    </span>
+                  ))}
+                </dd>
+              </>
+            ) : null}
+          </dl>
+        </details>
+      )}
 
       {!canReadFiles ? (
         <div className="flex min-h-0 flex-1 items-center justify-center p-4 text-center text-sm text-muted-foreground">
           <T>You do not have permission to read files on this server.</T>
         </div>
       ) : (
-        <div className="flex min-h-0 flex-1 flex-col">
+        <div className="flex min-h-0 flex-1 flex-col md:flex-row">
           {filesQuery.error !== null ? (
             <div className="p-4 text-sm text-destructive" role="alert">
               {filesQuery.error}
@@ -166,23 +242,68 @@ export function CommitDetailPanel({ environmentId, cwd, commit }: CommitDetailPa
             <div className="flex min-h-0 flex-1 items-center justify-center p-4">
               <Spinner size="md" tone="muted" />
             </div>
+          ) : comparisonUnsupported ? (
+            <p role="status" className="p-4 text-sm text-muted-foreground">
+              <T>This server does not support comparing two commits.</T>
+            </p>
           ) : files.length === 0 ? (
             <div className="flex min-h-0 flex-1 items-center justify-center p-4 text-sm text-muted-foreground">
               <T>No changed files.</T>
             </div>
           ) : (
             <>
-              <div className="max-h-56 shrink-0 overflow-auto border-b border-border/60">
-                {files.map((file) => (
-                  <CommitDiffFileRow
-                    key={`${file.previousPath ?? ""}:${file.path}`}
-                    file={file}
-                    selected={file.path === selectedPath}
-                    onSelect={setSelectedPath}
-                  />
-                ))}
+              <div className="flex max-h-32 shrink-0 flex-col border-b border-border/60 md:max-h-full md:w-64 md:border-r md:border-b-0">
+                {!workingTree ? (
+                  <div className="flex items-center justify-between border-b border-border/60 px-2 py-1">
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => setReviewedPaths(reviewActive ? null : [])}
+                    >
+                      {reviewActive ? <T>End review</T> : <T>Start review</T>}
+                    </Button>
+                    {reviewActive ? (
+                      <span className="text-xs tabular-nums text-muted-foreground">
+                        {files.filter((file) => reviewedPaths.includes(file.path)).length}/
+                        {files.length}
+                      </span>
+                    ) : null}
+                  </div>
+                ) : null}
+                <div className="min-h-0 overflow-auto">
+                  {files.map((file) => (
+                    <CommitDiffFileRow
+                      key={`${file.previousPath ?? ""}:${file.path}`}
+                      file={file}
+                      selected={file.path === selectedFile?.path}
+                      pendingReview={reviewActive && !reviewedPaths.includes(file.path)}
+                      onSelect={setSelectedPath}
+                    />
+                  ))}
+                </div>
               </div>
-              <div className="flex min-h-0 flex-1 flex-col">
+              <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+                {selectedFile ? (
+                  <div className="flex flex-wrap items-center gap-1 border-b border-border/60 px-2 py-1">
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => copyFilePath(selectedFile.path)}
+                    >
+                      {isFilePathCopied ? <T>Copied</T> : <T>Copy file path</T>}
+                    </Button>
+                    {reviewActive ? (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        aria-pressed={isFileReviewed}
+                        onClick={() => toggleReviewed(selectedFile.path)}
+                      >
+                        {isFileReviewed ? <T>Mark as unreviewed</T> : <T>Mark as reviewed</T>}
+                      </Button>
+                    ) : null}
+                  </div>
+                ) : null}
                 {selectedFile === null ? (
                   <div className="flex min-h-0 flex-1 items-center justify-center p-4 text-sm text-muted-foreground">
                     <T>Select a file to view its changes.</T>
@@ -195,6 +316,10 @@ export function CommitDetailPanel({ environmentId, cwd, commit }: CommitDetailPa
                   <div className="flex min-h-0 flex-1 items-center justify-center p-4">
                     <Spinner size="md" tone="muted" />
                   </div>
+                ) : comparisonBaseSha !== null && patchSource?.baseRef !== comparisonBaseSha ? (
+                  <p role="status" className="p-4 text-sm text-muted-foreground">
+                    <T>This server does not support comparing two commits.</T>
+                  </p>
                 ) : renderablePatch?.kind === "files" ? (
                   <StyledDiffCodeView<undefined>
                     key={selectedFile.path}
@@ -230,10 +355,12 @@ export function CommitDetailPanel({ environmentId, cwd, commit }: CommitDetailPa
 function CommitDiffFileRow({
   file,
   selected,
+  pendingReview,
   onSelect,
 }: {
   readonly file: ReviewDiffFileStat;
   readonly selected: boolean;
+  readonly pendingReview: boolean;
   readonly onSelect: (path: string) => void;
 }) {
   return (
@@ -246,7 +373,14 @@ function CommitDiffFileRow({
       )}
       onClick={() => onSelect(file.path)}
     >
-      <span className="min-w-0 flex-1 truncate font-mono text-xs text-foreground">{file.path}</span>
+      <span
+        className={cn(
+          "min-w-0 flex-1 truncate font-mono text-xs text-foreground",
+          pendingReview && "font-bold",
+        )}
+      >
+        {file.path}
+      </span>
       <span className="shrink-0 text-xs tabular-nums text-diff-addition-foreground">
         +{file.additions}
       </span>

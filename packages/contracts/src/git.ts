@@ -194,6 +194,12 @@ export type VcsRemoveWorktreeInput = typeof VcsRemoveWorktreeInput.Type;
 export const VcsCreateRefInput = Schema.Struct({
   cwd: NonBlankString,
   refName: GitRefName,
+  commitTarget: Schema.optionalKey(
+    Schema.Struct({
+      sha: Schema.String.check(Schema.isPattern(/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/)),
+      kind: Schema.Literals(["branch", "tag"]),
+    }),
+  ),
   switchRef: Schema.optional(Schema.Boolean),
 });
 export type VcsCreateRefInput = typeof VcsCreateRefInput.Type;

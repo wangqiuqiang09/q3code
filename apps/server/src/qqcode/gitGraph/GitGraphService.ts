@@ -3,6 +3,7 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import {
   GitCommandError,
+  type VcsFetchGraphRemotesInput,
   type VcsGetCommitGraphInput,
   type VcsGetCommitGraphResult,
 } from "@t3tools/contracts";
@@ -21,6 +22,9 @@ import {
 export class GitGraphService extends Context.Service<
   GitGraphService,
   {
+    readonly fetchRemotes: (
+      input: VcsFetchGraphRemotesInput,
+    ) => Effect.Effect<void, GitCommandError>;
     readonly getCommitGraph: (
       input: VcsGetCommitGraphInput,
     ) => Effect.Effect<VcsGetCommitGraphResult, GitCommandError>;
@@ -31,26 +35,66 @@ const make = Effect.gen(function* () {
   const registry = yield* VcsDriverRegistry.VcsDriverRegistry;
   const git = yield* GitVcsDriver.GitVcsDriver;
 
+  const resolveRoot = (cwd: string, operation: string) =>
+    registry.resolve({ cwd, requestedKind: "git" }).pipe(
+      Effect.map(({ repository }) => repository.rootPath),
+      Effect.mapError(
+        (cause) =>
+          new GitCommandError({
+            operation,
+            command: "vcs-route",
+            cwd,
+            detail:
+              cause._tag === "VcsRepositoryDetectionError" ||
+              cause._tag === "VcsUnsupportedOperationError"
+                ? cause.detail
+                : "Failed to resolve the Git repository.",
+            cause,
+          }),
+      ),
+    );
+
   return GitGraphService.of({
+    fetchRemotes: Effect.fn("GitGraphService.fetchRemotes")(function* (input) {
+      const operation = "GitGraphService.fetchRemotes";
+      const cwd = yield* resolveRoot(input.cwd, operation);
+      const list = yield* git.execute({ operation, cwd, args: ["remote"] });
+      const remotes = list.stdout.split(/\r?\n/).filter(Boolean);
+      if (list.stdoutTruncated || remotes.length === 0) {
+        return yield* new GitCommandError({
+          operation,
+          command: "git remote",
+          cwd,
+          detail: list.stdoutTruncated
+            ? "Could not read all Git remotes."
+            : "This repository has no Git remotes.",
+        });
+      }
+      yield* Effect.forEach(remotes, (remoteName) => git.fetchRemote({ cwd, remoteName }), {
+        discard: true,
+      });
+    }),
     getCommitGraph: Effect.fn("GitGraphService.getCommitGraph")(function* (input) {
       const operation = "GitGraphService.getCommitGraph";
-      const { repository } = yield* registry.resolve({ cwd: input.cwd }).pipe(
-        Effect.mapError(
-          (cause) =>
-            new GitCommandError({
-              operation,
-              command: "vcs-route",
-              cwd: input.cwd,
-              detail:
-                cause._tag === "VcsRepositoryDetectionError"
-                  ? cause.detail
-                  : "Failed to resolve the VCS driver for this Git command.",
-              cause,
-            }),
-        ),
-      );
-      const cwd = repository.rootPath;
+      const cwd = yield* resolveRoot(input.cwd, operation);
       const skip = input.cursor ?? 0;
+      const revisions =
+        input.scope?.kind === "all"
+          ? [
+              "--branches",
+              "--tags",
+              ...(input.scope.includeRemote ? ["--remotes"] : []),
+              "--ignore-missing",
+              "--end-of-options",
+              "HEAD",
+            ]
+          : [
+              ...(input.scope?.refs.length === 1 && input.scope.refs[0] === "HEAD"
+                ? ["--ignore-missing"]
+                : []),
+              "--end-of-options",
+              ...(input.scope?.refs ?? [input.refName]),
+            ];
       const [log, refs] = yield* Effect.all(
         [
           git.execute({
@@ -67,8 +111,7 @@ const make = Effect.gen(function* () {
               `--format=${COMMIT_GRAPH_LOG_FORMAT}`,
               `--skip=${skip}`,
               `--max-count=${input.limit + 1}`,
-              "--end-of-options",
-              input.refName,
+              ...revisions,
               "--",
             ],
             maxOutputBytes: COMMIT_GRAPH_MAX_OUTPUT_BYTES,
@@ -82,7 +125,9 @@ const make = Effect.gen(function* () {
               "for-each-ref",
               `--format=${COMMIT_GRAPH_REF_FORMAT}`,
               "refs/heads",
-              "refs/remotes",
+              ...(input.scope?.kind === "all" && !input.scope.includeRemote
+                ? []
+                : ["refs/remotes"]),
               "refs/tags",
             ],
             maxOutputBytes: COMMIT_GRAPH_MAX_OUTPUT_BYTES,
@@ -104,8 +149,14 @@ const make = Effect.gen(function* () {
       }
       return {
         commits: attachCommitRefs(parsed.commits.slice(0, input.limit), parsedRefs),
-        nextCursor: parsed.commits.length > input.limit ? skip + input.limit : null,
+        nextCursor:
+          parsed.commits.length > input.limit
+            ? skip + input.limit
+            : log.stdoutTruncated && parsed.commits.length > 0
+              ? skip + parsed.commits.length
+              : null,
         truncated: log.stdoutTruncated || refs.stdoutTruncated,
+        ...(input.scope === undefined ? {} : { scopeApplied: true }),
       };
     }),
   });

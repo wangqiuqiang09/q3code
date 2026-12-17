@@ -190,7 +190,11 @@ import {
   VcsRefreshStatusResponse,
   VcsStatusStreamEvent,
 } from "./git.ts";
-import { VcsGetCommitGraphInput, VcsGetCommitGraphResult } from "./qqcode/gitGraph.ts";
+import {
+  VcsFetchGraphRemotesInput,
+  VcsGetCommitGraphInput,
+  VcsGetCommitGraphResult,
+} from "./qqcode/gitGraph.ts";
 import {
   ReviewBranchCommitsInput,
   ReviewBranchCommitsResult,
@@ -595,6 +599,7 @@ export const WS_METHODS = {
   vcsRefreshStatus: "vcs.refreshStatus",
   vcsListRefs: "vcs.listRefs",
   vcsGetCommitGraph: "vcs.getCommitGraph",
+  vcsFetchGraphRemotes: "vcs.fetchGraphRemotes",
   vcsCreateWorktree: "vcs.createWorktree",
   vcsRemoveWorktree: "vcs.removeWorktree",
   vcsCreateRef: "vcs.createRef",
@@ -2122,6 +2127,11 @@ const WsVcsGetCommitGraphRpc = Rpc.make(WS_METHODS.vcsGetCommitGraph, {
   error: Schema.Union([GitCommandError, EnvironmentAuthorizationError]),
 });
 
+const WsVcsFetchGraphRemotesRpc = Rpc.make(WS_METHODS.vcsFetchGraphRemotes, {
+  payload: VcsFetchGraphRemotesInput,
+  error: Schema.Union([GitCommandError, EnvironmentAuthorizationError]),
+});
+
 const WsVcsCreateWorktreeRpc = Rpc.make(WS_METHODS.vcsCreateWorktree, {
   // Worktrees use the managed folder; required null path preserves compatibility with older servers.
   payload: Schema.Struct({ ...VcsCreateWorktreeInput.fields, path: Schema.Null }),
@@ -2969,6 +2979,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsGitPreparePullRequestThreadRpc,
   WsVcsListRefsRpc,
   WsVcsGetCommitGraphRpc,
+  WsVcsFetchGraphRemotesRpc,
   WsVcsCreateWorktreeRpc,
   WsVcsRemoveWorktreeRpc,
   WsVcsCreateRefRpc,

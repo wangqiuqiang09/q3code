@@ -1,6 +1,6 @@
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import { useAtomValue } from "@effect/atom-react";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId, VcsCommitGraphScope } from "@t3tools/contracts";
 import { msg, useMessages } from "gt-react";
 import * as Cause from "effect/Cause";
 import { AsyncResult, Atom } from "effect/reactivity";
@@ -33,12 +33,18 @@ const EMPTY_COMMIT_GRAPH_PAGES: CommitGraphPages = {
 };
 
 function commitGraphPageAtom(targetKey: string, cursor: number | undefined) {
-  const [environmentId, cwd, refName] = JSON.parse(targetKey) as [EnvironmentId, string, string];
+  const [environmentId, cwd, refName, scope] = JSON.parse(targetKey) as [
+    EnvironmentId,
+    string,
+    string,
+    VcsCommitGraphScope?,
+  ];
   return commitGraphQuery({
     environmentId,
     input: {
       cwd,
       refName,
+      ...(scope ? { scope } : {}),
       limit: COMMIT_GRAPH_PAGE_LIMIT,
       ...(cursor === undefined ? {} : { cursor }),
     },
@@ -134,6 +140,9 @@ export function useCommitGraphPages(target: CommitGraphTarget) {
 
   return {
     commits: merged.commits,
+    scopeApplied: values[0]?.scopeApplied === true,
+    scopeUnsupported:
+      target.scope !== undefined && values[0] !== undefined && values[0].scopeApplied !== true,
     nextCursor,
     truncated: merged.truncated,
     error,

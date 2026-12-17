@@ -2,12 +2,13 @@ import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
-import type { EnvironmentId } from "@t3tools/contracts";
+import { AuthSourceControlWriteScope, type EnvironmentId } from "@t3tools/contracts";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/models";
 import { T, useGT, useMessages, part, plural } from "gt-react";
-import { ChevronDownIcon, GitBranchIcon } from "lucide-react";
-import { useState } from "react";
+import { ChevronDownIcon, DownloadIcon, GitBranchIcon } from "lucide-react";
+import { type ReactNode, useState } from "react";
 
+import { useEnvironmentScope } from "../../state/session";
 import { usePaginatedBranches } from "../../state/queries";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { vcsEnvironment } from "../../state/vcs";
@@ -36,6 +37,7 @@ import {
 } from "../../components/ui/select";
 import { Spinner } from "../../components/ui/spinner";
 import { stackedThreadToast, toastManager } from "../../components/ui/toast";
+import { fetchGraphRemotes } from "./fetchGraphRemotes";
 import { gitGraphProjectKey } from "./gitGraphSearch";
 
 interface GitGraphToolbarProps {
@@ -45,9 +47,11 @@ interface GitGraphToolbarProps {
   readonly environmentId: EnvironmentId | null;
   readonly cwd: string | null;
   readonly refName: string | null;
-  readonly onSelectRef: (refName: string) => void;
+  readonly onSwitchRef: () => void;
+  readonly children: ReactNode;
   readonly onRefresh: () => void;
   readonly isRefreshing: boolean;
+  readonly supportsFetch: boolean;
 }
 
 export function GitGraphToolbar({
@@ -57,19 +61,24 @@ export function GitGraphToolbar({
   environmentId,
   cwd,
   refName,
-  onSelectRef,
+  onSwitchRef,
+  children,
   onRefresh,
   isRefreshing,
+  supportsFetch,
 }: GitGraphToolbarProps) {
   const gt = useGT();
+  const canWrite = useEnvironmentScope(environmentId, AuthSourceControlWriteScope);
   const messages = useMessages();
   const switchRef = useAtomCommand(vcsEnvironment.switchRef, { reportFailure: false });
+  const fetchRemotes = useAtomCommand(fetchGraphRemotes, { reportFailure: false });
+  const [isFetching, setIsFetching] = useState(false);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [pendingRef, setPendingRef] = useState<string | null>(null);
   const [isSwitchingRef, setIsSwitchingRef] = useState(false);
   const branchRefState = usePaginatedBranches(
-    { environmentId, cwd, query: null, refKind: "local" },
+    { environmentId, cwd, query, refKind: "local" },
     messages,
   );
   const selectedProject =
@@ -98,6 +107,24 @@ export function GitGraphToolbar({
           )}`
         : null;
 
+  const handleFetch = async () => {
+    if (environmentId === null || cwd === null || !canWrite || isFetching) return;
+    setIsFetching(true);
+    const result = await fetchRemotes({ environmentId, input: { cwd } });
+    setIsFetching(false);
+    branchRefState.refresh();
+    onRefresh();
+    if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
+      toastManager.add(
+        stackedThreadToast({
+          type: "error",
+          title: gt`Failed to fetch remotes.`,
+          description: toBranchActionErrorMessage(squashAtomCommandFailure(result), messages),
+        }),
+      );
+    }
+  };
+
   const handleOpenChange = (nextOpen: boolean) => {
     setOpen(nextOpen);
     if (!nextOpen) setQuery("");
@@ -123,7 +150,7 @@ export function GitGraphToolbar({
     setIsSwitchingRef(false);
     if (result._tag === "Success") {
       setPendingRef(null);
-      onSelectRef(result.value.refName ?? targetRef);
+      onSwitchRef();
       branchRefState.refresh();
       return;
     }
@@ -196,7 +223,8 @@ export function GitGraphToolbar({
           )}
         >
           <ComboboxTrigger
-            disabled={cwd === null}
+            aria-label={gt`Switch working branch`}
+            disabled={cwd === null || !canWrite || isSwitchingRef}
             render={<Button variant="outline" size="sm" />}
             className="min-w-0 max-w-72"
           >
@@ -205,7 +233,19 @@ export function GitGraphToolbar({
             <ChevronDownIcon className="size-3.5 shrink-0 text-muted-foreground" />
           </ComboboxTrigger>
         </BranchPicker>
+        {children}
         <div className="flex-1" />
+        {supportsFetch && canWrite ? (
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={isFetching}
+            onClick={() => void handleFetch()}
+          >
+            {isFetching ? <Spinner size="sm" /> : <DownloadIcon />}
+            <T>Fetch remotes</T>
+          </Button>
+        ) : null}
         <Button variant="outline" size="icon-sm" aria-label={gt`Refresh`} onClick={onRefresh}>
           <RefreshIcon refreshing={isRefreshing} />
         </Button>

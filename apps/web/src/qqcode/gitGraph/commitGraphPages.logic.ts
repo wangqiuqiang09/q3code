@@ -1,6 +1,7 @@
 import type {
   EnvironmentId,
   VcsCommitGraphCommit,
+  VcsCommitGraphScope,
   VcsGetCommitGraphResult,
 } from "@t3tools/contracts";
 
@@ -10,13 +11,14 @@ export interface CommitGraphTarget {
   readonly environmentId: EnvironmentId | null;
   readonly cwd: string | null;
   readonly refName: string | null;
+  readonly scope?: VcsCommitGraphScope;
 }
 
 export function commitGraphTargetKey(target: CommitGraphTarget): string | null {
   const { environmentId, cwd, refName } = target;
   return environmentId === null || cwd === null || refName === null
     ? null
-    : JSON.stringify([environmentId, cwd, refName]);
+    : JSON.stringify([environmentId, cwd, refName, ...(target.scope ? [target.scope] : [])]);
 }
 
 export interface CommitGraphPages {

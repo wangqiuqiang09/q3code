@@ -7281,6 +7281,7 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
   const resolveReviewCommit = Effect.fn("resolveReviewCommit")(function* (
     cwd: string,
     sha: string,
+    requireParent: boolean,
   ) {
     if (!/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/i.test(sha)) {
       return yield* reviewCommitError(cwd, "Selected commit is invalid or no longer available.");
@@ -7297,7 +7298,7 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
     // The raw object keeps the parents a shallow clone grafts away, so a boundary is not a root.
     const secondLine = object.stdout.split("\n", 2)[1];
     const firstParent = secondLine?.startsWith("parent ") ? secondLine.slice(7) : undefined;
-    if (firstParent !== undefined) {
+    if (requireParent && firstParent !== undefined) {
       const parent = yield* executeGit(
         "GitVcsDriver.reviewCommit.parent",
         cwd,
@@ -8404,11 +8405,23 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
         return unverified;
       });
     });
-    if (input.commitSha !== undefined || input.file?.sourceKind === "commit") {
+    if (
+      input.commitSha !== undefined ||
+      input.comparisonBaseSha !== undefined ||
+      input.file?.sourceKind === "commit"
+    ) {
       if (!input.commitSha || (input.file && input.file.sourceKind !== "commit")) {
         return yield* reviewCommitError(cwd, "Selected commit request is invalid.");
       }
-      const commit = yield* resolveReviewCommit(cwd, input.commitSha);
+      const commit = yield* resolveReviewCommit(
+        cwd,
+        input.commitSha,
+        input.comparisonBaseSha === undefined,
+      );
+      const base =
+        input.comparisonBaseSha === undefined
+          ? commit.parent
+          : (yield* resolveReviewCommit(cwd, input.comparisonBaseSha, false)).sha;
       const message = yield* Effect.forkChild(readReviewCommitMessage(cwd, commit.sha));
       const diffArgs = [
         ...REVIEW_DIFF_ARGS,
@@ -8423,7 +8436,7 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
           "--no-abbrev",
           "--numstat",
           "-z",
-          commit.parent,
+          base,
           commit.sha,
           "--",
           ...pathArgs,
@@ -8443,7 +8456,7 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
           : yield* executeGit(
               "GitVcsDriver.getReviewDiffPreview.commitPatch",
               cwd,
-              [...diffArgs, ...patchArgs, commit.parent, commit.sha, "--", ...pathArgs],
+              [...diffArgs, ...patchArgs, base, commit.sha, "--", ...pathArgs],
               { maxOutputBytes: patchLimit, appendTruncationMarker: true },
             ).pipe(
               Effect.map((result) => ({
@@ -8463,11 +8476,11 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
         generatedAt: yield* DateTime.now,
         sources: [
           {
-            id: commit.sha,
+            id: input.comparisonBaseSha === undefined ? commit.sha : `${base}:${commit.sha}`,
             kind: "commit" as const,
             title: `Commit ${commit.sha.slice(0, 7)}`,
             ...(subject.trim() ? { commitSubject: subject.trim() } : {}),
-            baseRef: commit.parent,
+            baseRef: base,
             headRef: commit.sha,
             diff: patch.stdout,
             files,
@@ -8919,7 +8932,7 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
       if (!input.headRef) {
         return yield* reviewDiffFileError(input, "Selected commit is no longer available.");
       }
-      const commit = yield* resolveReviewCommit(input.cwd, input.headRef);
+      const commit = yield* resolveReviewCommit(input.cwd, input.headRef, true);
       if (input.baseRef !== commit.parent) {
         return yield* reviewDiffFileError(
           input,
@@ -11057,17 +11070,34 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
 
   const createRef: GitVcsDriver.GitVcsDriver["Service"]["createRef"] = Effect.fn("createRef")(
     function* (input) {
-      yield* executeGit(
-        "GitVcsDriver.createRef",
-        input.cwd,
-        ["branch", "--", input.refName, ...(input.startPoint ? [input.startPoint] : [])],
-        {
-          timeoutMs: 10_000,
-          fallbackErrorDetail: "git branch create failed",
-          // `branch.autoSetupMerge=always` records the starting branch as the upstream.
-          writesSharedConfig: true,
-        },
-      );
+      const { commitTarget } = input;
+      if (commitTarget?.kind === "tag" && input.switchRef) {
+        return yield* new GitCommandError({
+          operation: "GitVcsDriver.createRef",
+          command: "git tag",
+          cwd: input.cwd,
+          detail: "Cannot switch to a tag while creating it.",
+        });
+      }
+      const target = commitTarget
+        ? (yield* resolveReviewCommit(input.cwd, commitTarget.sha, false)).sha
+        : input.startPoint;
+      const args =
+        commitTarget?.kind === "tag"
+          ? ["tag", "--no-sign", "--", input.refName, commitTarget.sha]
+          : [
+              "branch",
+              ...(commitTarget ? ["--no-track"] : []),
+              "--",
+              input.refName,
+              ...(target ? [target] : []),
+            ];
+      yield* executeGit("GitVcsDriver.createRef", input.cwd, args, {
+        timeoutMs: 10_000,
+        fallbackErrorDetail: "git ref creation failed",
+        // `branch.autoSetupMerge=always` records the starting branch as the upstream.
+        writesSharedConfig: commitTarget === undefined,
+      });
       if (input.switchRef) {
         yield* switchRef({ cwd: input.cwd, refName: input.refName });
       }
