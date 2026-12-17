@@ -1,3 +1,4 @@
+import { msg } from "gt-react";
 import type { Icon } from "../components/Icons";
 
 const OnesIcon: Icon = (props) => (
@@ -12,3 +13,15 @@ const OnesIcon: Icon = (props) => (
 export const issueTrackerPresentations = {
   ones: { providerName: "ONES", Icon: OnesIcon },
 };
+
+export const onesProjectBindingDescription = msg(
+  "Select the ONES projects whose issues should appear for each local project. Existing team bindings still show issues across the team.",
+);
+export const onesTeamScopeLabel = (team: string) => msg`${{ team: team }} (entire team)`;
+
+export const onesLegacyServer = msg(
+  "This environment only supports ONES teams. Update its server to select projects.",
+);
+export const onesProjectsEmpty = msg(
+  "ONES returned no projects. Check project access and refresh.",
+);

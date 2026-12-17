@@ -30,13 +30,18 @@ const DESCRIPTOR: StandaloneIssueTrackerDescriptor = {
   tracker: OnesApi.KIND,
   displayName: "ONES",
   host: "ones.cn",
-  scopeNoun: "team",
+  scopeNoun: "project",
   credential: {
     label: "Personal API key",
     helpUrl: null,
     fields: [{ key: "domain", label: "Domain", placeholder: "ones.example.com" }],
   },
 };
+
+function parseScope(scope: string) {
+  const [teamId, projectId] = scope.split("/");
+  return { teamId: teamId ?? scope, projectId };
+}
 
 const CAPABILITIES: IssueCapabilities = {
   create: false,
@@ -59,6 +64,15 @@ function toActor(value: unknown): IssueActor | null {
   const login = name?.trim() || uuid?.trim() || id?.trim() || "";
   if (login.length === 0) return null;
   return { login, name, avatarUrl: null };
+}
+
+function extractProject(value: unknown): OnesApi.OnesProject | null {
+  if (!Predicate.isObject(value)) return null;
+  const uuid = Predicate.isString(value["uuid"]) ? value["uuid"].trim() : "";
+  const id = uuid.length > 0 ? uuid : Predicate.isString(value["id"]) ? value["id"].trim() : "";
+  const name = Predicate.isString(value["name"]) ? value["name"].trim() : "";
+  if (id.length === 0 || name.length === 0) return null;
+  return { id, name };
 }
 
 const toState = (status: { readonly name: string; readonly category: string }): IssueState => ({
@@ -204,6 +218,52 @@ export const make: Effect.Effect<StandaloneIssueTrackerApi, never, OnesApi.OnesA
           }),
         );
 
+    const projectsFromIssues = (
+      teamId: string,
+      fields: OnesIssueFieldIds | null,
+      credential?: IssueTrackerCredential,
+    ): Effect.Effect<ReadonlyArray<OnesApi.OnesProject>> => {
+      if (fields?.project === undefined) return Effect.succeed([]);
+      const projectField = fields.project;
+      return ones
+        .query({
+          teamId,
+          query:
+            `select uid(${projectField}.uuid, ${projectField}.name) from issue ` +
+            `where v$cursor > '' order by ${fields.updatedAt} desc limit 0, 200`,
+          ...(credential === undefined ? {} : { credential }),
+        })
+        .pipe(
+          Effect.map((page) => {
+            const seen = new Set<string>();
+            const found: OnesApi.OnesProject[] = [];
+            for (const item of page.items) {
+              const project = extractProject(item[projectField]);
+              if (project === null || seen.has(project.id)) continue;
+              seen.add(project.id);
+              found.push(project);
+            }
+            return found;
+          }),
+          Effect.orElseSucceed(() => []),
+        );
+    };
+
+    const readIssue = Effect.fn("OnesIssueTracker.readIssue")(function* (
+      scope: ReturnType<typeof parseScope>,
+      issueId: string,
+    ) {
+      const issue = yield* ones.issue({ teamId: scope.teamId, issueId });
+      if (scope.projectId !== undefined && issue.project?.id !== scope.projectId) {
+        return yield* OnesApi.fail(
+          "readIssue",
+          "not-found",
+          "This issue does not belong to the bound ONES project.",
+        );
+      }
+      return issue;
+    });
+
     const api: StandaloneIssueTrackerApi = {
       kind: OnesApi.KIND,
       capabilities: CAPABILITIES,
@@ -212,17 +272,54 @@ export const make: Effect.Effect<StandaloneIssueTrackerApi, never, OnesApi.OnesA
 
       probeCredential: Effect.fn("OnesIssueTracker.probeCredential")(function* (credential) {
         const teams = yield* ones.teams(credential);
-        const scopes = teams.map((team) => ({ key: team.id, name: team.name }));
+        const fieldsByTeam = new Map<string, OnesIssueFieldIds | null>();
+        const resolveTeamFields = (teamId: string) =>
+          ones.issueFields({ teamId, credential }).pipe(
+            Effect.map(findIssueFieldIds),
+            Effect.orElseSucceed(() => null),
+            Effect.tap((resolved) =>
+              Effect.sync(() => {
+                fieldsByTeam.set(teamId, resolved);
+              }),
+            ),
+          );
+        const scopes = (yield* Effect.forEach(
+          teams,
+          (team) =>
+            ones.projects({ teamId: team.id, credential }).pipe(
+              Effect.catch((error) =>
+                Effect.logWarning("ONES project list unavailable; falling back to ONESQL", {
+                  teamId: team.id,
+                  reason: error.reason,
+                  detail: error.detail,
+                }).pipe(Effect.as([])),
+              ),
+              Effect.filterOrElse(
+                (listed) => listed.length > 0,
+                () =>
+                  resolveTeamFields(team.id).pipe(
+                    Effect.flatMap((fields) => projectsFromIssues(team.id, fields, credential)),
+                  ),
+              ),
+              Effect.map((projects) => [
+                { key: team.id, name: team.name },
+                ...projects.map((project) => ({
+                  key: `${team.id}/${project.id}`,
+                  name: `${project.name} · ${team.name}`,
+                })),
+              ]),
+            ),
+          { concurrency: 4 },
+        )).flat();
         const origin = OnesApi.resolveOnesOrigin(credential.fields["domain"] ?? "");
         const workspace = origin === null ? undefined : URL.parse(origin)?.hostname;
         const team = teams[0];
         if (team === undefined) {
           return { account: "ONES", workspace, scopes };
         }
-        const fields = yield* ones.issueFields({ teamId: team.id, credential }).pipe(
-          Effect.map(findIssueFieldIds),
-          Effect.orElseSucceed(() => null),
-        );
+        const fields = fieldsByTeam.has(team.id)
+          ? (fieldsByTeam.get(team.id) ?? null)
+          : yield* resolveTeamFields(team.id);
         const viewer =
           fields === null
             ? null
@@ -275,7 +372,8 @@ export const make: Effect.Effect<StandaloneIssueTrackerApi, never, OnesApi.OnesA
           input.involvement === "all"
             ? ({ involvement: "all" } as const)
             : { involvement: input.involvement, viewer: input.viewer };
-        const fields = yield* fieldsFor(input.scope);
+        const { teamId, projectId } = parseScope(input.scope);
+        const fields = yield* fieldsFor(teamId);
         if (fields === null) {
           return yield* OnesApi.fail(
             "listIssues",
@@ -286,7 +384,7 @@ export const make: Effect.Effect<StandaloneIssueTrackerApi, never, OnesApi.OnesA
         const statusIds =
           input.state === "all"
             ? { open: [], closed: [] }
-            : yield* statusesFor(input.scope).pipe(
+            : yield* statusesFor(teamId).pipe(
                 Effect.map((statuses) => ({
                   open: statuses
                     .filter(
@@ -300,6 +398,7 @@ export const make: Effect.Effect<StandaloneIssueTrackerApi, never, OnesApi.OnesA
               );
         const built = buildIssueListQuery({
           fields,
+          projectId,
           statusIds,
           state: input.state,
           involvement,
@@ -311,13 +410,13 @@ export const make: Effect.Effect<StandaloneIssueTrackerApi, never, OnesApi.OnesA
         const [origin, page] = yield* Effect.all([
           ones.origin,
           ones.query({
-            teamId: input.scope,
+            teamId,
             query: built.query,
             variables: built.variables,
           }),
         ]);
         return {
-          items: page.items.map((item) => fromListItem(item, fields, origin, input.scope)),
+          items: page.items.map((item) => fromListItem(item, fields, origin, teamId)),
           nextCursor:
             page.hasNextPage && page.endCursor !== null && page.endCursor.length > 0
               ? page.endCursor
@@ -326,22 +425,22 @@ export const make: Effect.Effect<StandaloneIssueTrackerApi, never, OnesApi.OnesA
       }),
 
       getIssue: Effect.fn("OnesIssueTracker.getIssue")(function* (input) {
-        const [origin, issue, page, workflows, statuses, viewer] = yield* Effect.all(
+        const scope = parseScope(input.scope);
+        const { teamId } = scope;
+        const issue = yield* readIssue(scope, input.key);
+        const [origin, page, workflows, statuses, viewer] = yield* Effect.all(
           [
             ones.origin,
-            ones.issue({ teamId: input.scope, issueId: input.key }),
+            ones.comments({ teamId, issueId: input.key }).pipe(Effect.orElseSucceed(() => null)),
             ones
-              .comments({ teamId: input.scope, issueId: input.key })
-              .pipe(Effect.orElseSucceed(() => null)),
-            ones
-              .executableWorkflows({ teamId: input.scope, issueId: input.key })
+              .executableWorkflows({ teamId, issueId: input.key })
               .pipe(Effect.orElseSucceed(() => [])),
-            statusesFor(input.scope).pipe(Effect.orElseSucceed(() => [])),
-            fieldsFor(input.scope).pipe(
+            statusesFor(teamId).pipe(Effect.orElseSucceed(() => [])),
+            fieldsFor(teamId).pipe(
               Effect.flatMap((fields) =>
                 fields === null
                   ? Effect.succeed(null)
-                  : currentUser(input.scope, fields).pipe(
+                  : currentUser(teamId, fields).pipe(
                       Effect.map((actor) => actor?.login ?? null),
                       Effect.orElseSucceed(() => null),
                     ),
@@ -353,7 +452,7 @@ export const make: Effect.Effect<StandaloneIssueTrackerApi, never, OnesApi.OnesA
         );
         const comments = page?.comments.map(toComment) ?? [];
         return {
-          ...fromIssue(issue, origin, input.scope, comments.length),
+          ...fromIssue(issue, origin, teamId, comments.length),
           body: issue.descriptionText ?? "",
           viewer,
           viewerPermissions: {
@@ -373,25 +472,28 @@ export const make: Effect.Effect<StandaloneIssueTrackerApi, never, OnesApi.OnesA
       }),
 
       getComments: Effect.fn("OnesIssueTracker.getComments")(function* (input) {
-        const page = yield* ones.comments({ teamId: input.scope, issueId: input.key });
+        const scope = parseScope(input.scope);
+        if (scope.projectId !== undefined) yield* readIssue(scope, input.key);
+        const page = yield* ones.comments({ teamId: scope.teamId, issueId: input.key });
         return { comments: page.comments.map(toComment), nextCursor: page.nextCursor };
       }),
 
       comment: Effect.fn("OnesIssueTracker.comment")(function* (input) {
+        const scope = parseScope(input.scope);
+        if (scope.projectId !== undefined) yield* readIssue(scope, input.key);
         yield* ones.addComment({
-          teamId: input.scope,
+          teamId: scope.teamId,
           issueId: input.key,
           body: input.body,
         });
       }),
 
       setState: Effect.fn("OnesIssueTracker.setState")(function* (input) {
-        const [issue, workflows, statuses] = yield* Effect.all(
-          [
-            ones.issue({ teamId: input.scope, issueId: input.key }),
-            ones.executableWorkflows({ teamId: input.scope, issueId: input.key }),
-            statusesFor(input.scope),
-          ],
+        const scope = parseScope(input.scope);
+        const { teamId } = scope;
+        const issue = yield* readIssue(scope, input.key);
+        const [workflows, statuses] = yield* Effect.all(
+          [ones.executableWorkflows({ teamId, issueId: input.key }), statusesFor(teamId)],
           { concurrency: 3 },
         );
         const target = stateKey(input.state);
@@ -401,7 +503,7 @@ export const make: Effect.Effect<StandaloneIssueTrackerApi, never, OnesApi.OnesA
           const end = byId.get(workflow.end);
           if (end === undefined || stateKey(end.name) !== target) continue;
           yield* ones.executeWorkflow({
-            teamId: input.scope,
+            teamId,
             issueId: input.key,
             workflowId: workflow.id,
           });

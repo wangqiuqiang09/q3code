@@ -9,10 +9,11 @@ import {
   type EnvironmentId,
   type VcsCommitGraphCommit,
   type VcsGraphAction,
+  type VcsGraphResetMode,
   WS_METHODS,
 } from "@t3tools/contracts";
 import { msg, T, useGT, useMessages } from "gt-react";
-import { useState } from "react";
+import { type Ref, useImperativeHandle, useState } from "react";
 
 import { toBranchActionErrorMessage } from "../../components/BranchToolbar.logic";
 import { Button } from "../../components/ui/button";
@@ -53,8 +54,11 @@ const actionLabels = {
   rebase: msg("Rebase current branch onto this commit"),
   "cherry-pick": msg("Cherry-pick this commit"),
   revert: msg("Revert this commit"),
+  reset: msg("Reset current branch to this commit"),
+  "checkout-commit": msg("Checkout this commit (detached HEAD)"),
+  "checkout-remote-branch": msg("Checkout remote branch"),
   "rename-branch": msg("Rename local branch"),
-  "delete-branch": msg("Delete merged local branch"),
+  "delete-branch": msg("Delete local branch"),
   "delete-tag": msg("Delete local tag"),
   "push-tag": msg("Push tag"),
   "stash-save": msg("Stash changes"),
@@ -102,6 +106,10 @@ function ActionSelect({
   );
 }
 
+export interface GraphRepositoryActionsHandle {
+  readonly openForCommit: (commit: VcsCommitGraphCommit, kind: VcsGraphAction["kind"]) => void;
+}
+
 export function GraphRepositoryActions({
   environmentId,
   cwd,
@@ -109,6 +117,7 @@ export function GraphRepositoryActions({
   headSha: currentHead,
   branch: currentBranch,
   onSettled,
+  actionRef,
 }: {
   environmentId: EnvironmentId;
   cwd: string;
@@ -116,6 +125,7 @@ export function GraphRepositoryActions({
   headSha: string | undefined;
   branch: string | null;
   onSettled: () => void;
+  actionRef?: Ref<GraphRepositoryActionsHandle>;
 }) {
   const gt = useGT();
   const messages = useMessages();
@@ -137,12 +147,15 @@ export function GraphRepositoryActions({
   const [remote, setRemote] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [mainline, setMainline] = useState<string | null>(null);
+  const [resetMode, setResetMode] = useState<VcsGraphResetMode>("mixed");
+  const [forceDelete, setForceDelete] = useState(false);
   const [untracked, setUntracked] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const sequence = state.data?.sequence ?? null;
   const refs = commit?.refs ?? [];
   const branchNames = refs.filter((ref) => ref.kind === "local").map((ref) => ref.name);
+  const remoteBranchNames = refs.filter((ref) => ref.kind === "remote").map((ref) => ref.name);
   const tagNames = refs.filter((ref) => ref.kind === "tag").map((ref) => ref.name);
   const stashEntries = state.data?.stashes ?? [];
   const remotes = state.data?.remotes ?? [];
@@ -151,18 +164,29 @@ export function GraphRepositoryActions({
     setRemote(null);
     setName("");
     setMainline(null);
+    setResetMode("mixed");
+    setForceDelete(false);
     setUntracked(false);
     setError(null);
   };
+  useImperativeHandle(actionRef, () => ({
+    openForCommit: (nextCommit, nextKind) => {
+      resetAction();
+      setKind(nextKind);
+      state.refresh();
+      setTarget({ commit: nextCommit, headSha: currentHead, branch: currentBranch });
+    },
+  }));
   const kinds: VcsGraphAction["kind"][] = [];
   if (sequence) {
     kinds.push("continue", "abort");
   } else {
     if (commit && headSha) {
-      if (branch) kinds.push("merge", "rebase");
-      kinds.push("cherry-pick", "revert");
+      if (branch) kinds.push("merge", "rebase", "reset");
+      kinds.push("cherry-pick", "revert", "checkout-commit");
     }
     if (branchNames.length > 0) kinds.push("rename-branch", "delete-branch");
+    if (remoteBranchNames.length > 0) kinds.push("checkout-remote-branch");
     if (tagNames.length > 0) {
       kinds.push("delete-tag");
       if (remotes.length > 0) kinds.push("push-tag");
@@ -171,10 +195,18 @@ export function GraphRepositoryActions({
     if (stashEntries.length > 0) kinds.push("stash-apply", "stash-pop", "stash-drop");
   }
   const active = kind !== null && kinds.includes(kind) ? kind : null;
-  const branchAction = active === "rename-branch" || active === "delete-branch";
+  const branchAction =
+    active === "rename-branch" || active === "delete-branch" || active === "checkout-remote-branch";
   const tagAction = active === "delete-tag" || active === "push-tag";
   const stashAction = active === "stash-apply" || active === "stash-pop" || active === "stash-drop";
-  const refOptions = branchAction ? branchNames : tagAction ? tagNames : [];
+  const refOptions =
+    active === "checkout-remote-branch"
+      ? remoteBranchNames
+      : branchAction
+        ? branchNames
+        : tagAction
+          ? tagNames
+          : [];
   const ref = selected !== null && refOptions.includes(selected) ? selected : refOptions[0];
   const stash = stashEntries.find((entry) => entry.selector === selected) ?? stashEntries[0];
   const remoteName = remote !== null && remotes.includes(remote) ? remote : remotes[0];
@@ -194,12 +226,21 @@ export function GraphRepositoryActions({
               ...(pickParent && mainline ? { mainline: Number(mainline) } : {}),
             }
           : null;
+      case "reset":
+        return commit && headSha
+          ? { kind: active, sha: commit.sha, expectedHead: headSha, mode: resetMode }
+          : null;
+      case "checkout-commit":
+        return commit ? { kind: active, sha: commit.sha } : null;
+      case "checkout-remote-branch":
+        return ref ? { kind: active, ref } : null;
       case "continue":
       case "abort":
         return sequence ? { kind: active, sequence } : null;
       case "rename-branch":
         return ref && name.trim() ? { kind: active, ref, name: name.trim() } : null;
       case "delete-branch":
+        return ref ? { kind: active, ref, ...(forceDelete ? { force: true } : {}) } : null;
       case "delete-tag":
         return ref ? { kind: active, ref } : null;
       case "push-tag":
@@ -338,6 +379,37 @@ export function GraphRepositoryActions({
                   onValueChange={setName}
                   disabled={busy}
                 />
+              ) : null}
+              {active === "reset" ? (
+                <>
+                  <ActionSelect
+                    label={gt`Reset mode`}
+                    value={resetMode}
+                    onChange={(value) => setResetMode(value as VcsGraphResetMode)}
+                    disabled={busy}
+                    options={[
+                      { value: "soft", label: gt`Soft (keep staged and working changes)` },
+                      { value: "mixed", label: gt`Mixed (keep working changes, unstage)` },
+                      { value: "hard", label: gt`Hard (discard all local changes)` },
+                    ]}
+                  />
+                  {resetMode === "hard" ? (
+                    <p className="text-xs text-destructive">
+                      <T>Hard reset permanently discards uncommitted changes.</T>
+                    </p>
+                  ) : null}
+                </>
+              ) : null}
+              {active === "delete-branch" ? (
+                <label className="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={forceDelete}
+                    onChange={(event) => setForceDelete(event.target.checked)}
+                    disabled={busy}
+                  />
+                  <T>Force delete (allow unmerged branch)</T>
+                </label>
               ) : null}
               {active === "stash-save" ? (
                 <label className="flex items-center gap-2 text-sm">

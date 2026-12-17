@@ -10,6 +10,7 @@ import * as FileSystem from "effect/FileSystem";
 import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
+import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
@@ -25,6 +26,7 @@ import {
   packWindowsServerAsar,
   pruneOnnxBindings,
   renderMacPasskeyEntitlements,
+  resolveBuildOptions,
   resolveDesktopExecutableName,
   resolveMacFileExclusions,
   resolveMacWebAuthnEntitlements,
@@ -1048,8 +1050,48 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
         undefined,
       );
       assert.equal(config.productName, "QQ-Code (Beta)");
-      assert.equal((config.win as Record<string, unknown>).executableName, "T3 Code (Beta)");
+      const win = config.win as Record<string, unknown>;
+      assert.equal(win.executableName, "T3 Code (Beta)");
+      assert.isTrue(win.signAndEditExecutable);
+      assert.isFalse(win.signExecutable);
+      assert.isFalse(win.forceCodeSigning);
       assert.equal(resolveDesktopExecutableName("1.2.3"), "T3 Code (Beta)");
+    }),
+  );
+
+  it.effect("defaults to signing Windows artifacts and honours explicit overrides", () =>
+    Effect.gen(function* () {
+      const absent = Option.none();
+      const resolve = (
+        platform: "win" | "mac" | "linux",
+        env: Record<string, string>,
+        signed: Option.Option<boolean> = absent,
+      ) =>
+        resolveBuildOptions({
+          platform: Option.some(platform),
+          arch: Option.some("x64"),
+          target: absent,
+          buildVersion: absent,
+          outputDir: absent,
+          skipBuild: absent,
+          keepStage: absent,
+          signed,
+          verbose: absent,
+          mockUpdates: absent,
+          mockUpdateServerPort: absent,
+          wslRuntime: absent,
+        }).pipe(Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env }))));
+
+      assert.isTrue((yield* resolve("win", {})).signed);
+      assert.isFalse((yield* resolve("win", { T3CODE_DESKTOP_SIGNED: "false" })).signed);
+      assert.isTrue(
+        (yield* resolve("win", { T3CODE_DESKTOP_SIGNED: "false" }, Option.some(true))).signed,
+      );
+      assert.isFalse(
+        (yield* resolve("win", { T3CODE_DESKTOP_SIGNED: "true" }, Option.some(false))).signed,
+      );
+      assert.isFalse((yield* resolve("mac", {})).signed);
+      assert.isFalse((yield* resolve("linux", {})).signed);
     }),
   );
 
@@ -1064,9 +1106,11 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
       const onWindows = yield* signedWinConfig("win32");
       assert.equal((onWindows.azureSignOptions as Record<string, unknown>).publisherName, "T3");
       assert.notProperty(onWindows, "signtoolOptions");
+      assert.isTrue(onWindows.forceCodeSigning);
 
       const onLinux = yield* signedWinConfig("linux");
       assert.notProperty(onLinux, "azureSignOptions");
+      assert.isTrue(onLinux.forceCodeSigning);
       const signtoolOptions = onLinux.signtoolOptions as Record<string, unknown>;
       assert.match(signtoolOptions.sign as string, /scripts[\\/]lib[\\/]windows-jsign\.ts$/);
       assert.deepStrictEqual(signtoolOptions.signingHashAlgorithms, ["sha256"]);

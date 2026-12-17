@@ -27,6 +27,9 @@ const Team = Schema.Struct({
 });
 export type OnesTeam = typeof Team.Type;
 
+const Project = Schema.Struct({ id: Schema.String, name: Schema.String });
+export type OnesProject = typeof Project.Type;
+
 const IssueField = Schema.Struct({
   id: Schema.String,
   name: Schema.String,
@@ -78,6 +81,7 @@ const Issue = Schema.Struct({
   displayId: Schema.String,
   title: Schema.String,
   descriptionText: Schema.optional(Schema.String),
+  project: Schema.optionalKey(Schema.NullOr(Project)),
   createTime: Schema.Number,
   serverUpdateStamp: Schema.Number,
   status: IssueStatus,
@@ -89,6 +93,19 @@ export type OnesIssue = typeof Issue.Type;
 const PageInfo = Schema.Struct({
   hasNextPage: Schema.optional(Schema.Boolean),
   endCursor: Schema.optional(Schema.NullOr(Schema.String)),
+});
+
+const ProjectsPagination = Schema.Struct({
+  hasMore: Schema.optional(Schema.Boolean),
+  cursor: Schema.optional(Schema.NullOr(Schema.String)),
+});
+
+const ProjectsPage = Schema.Struct({
+  list: Schema.optional(Schema.NullOr(Schema.Array(Project))),
+  projects: Schema.optional(Schema.NullOr(Schema.Array(Project))),
+  pageInfo: Schema.optional(Schema.NullOr(PageInfo)),
+  pagination: Schema.optional(Schema.NullOr(ProjectsPagination)),
+  cursor: Schema.optional(Schema.NullOr(Schema.String)),
 });
 
 const OnesqlPageInfo = Schema.Struct({
@@ -171,6 +188,10 @@ export class OnesApi extends Context.Service<
     readonly teams: (
       credential?: IssueTrackerCredential,
     ) => Effect.Effect<ReadonlyArray<OnesTeam>, IssueTrackerError>;
+    readonly projects: (input: {
+      readonly teamId: string;
+      readonly credential?: IssueTrackerCredential;
+    }) => Effect.Effect<ReadonlyArray<OnesProject>, IssueTrackerError>;
     readonly issueFields: (input: {
       readonly teamId: string;
       readonly credential?: IssueTrackerCredential;
@@ -353,6 +374,34 @@ export const make = Effect.gen(function* () {
       credential,
     }).pipe(Effect.map((page) => page.teams));
 
+  const projects: OnesApi["Service"]["projects"] = (input) =>
+    pagedById((cursor) =>
+      send("projects", ProjectsPage, {
+        method: "GET",
+        path: "/openapi/v2/project/projects",
+        query: {
+          teamID: input.teamId,
+          limit: 100,
+          ...(cursor === undefined ? {} : { cursor }),
+        },
+        credential: input.credential,
+      }).pipe(
+        Effect.map((page) => ({
+          list: page.list ?? page.projects ?? [],
+          pageInfo:
+            page.pageInfo ??
+            (page.pagination != null
+              ? {
+                  hasNextPage: page.pagination.hasMore === true,
+                  endCursor: page.pagination.cursor ?? null,
+                }
+              : typeof page.cursor === "string" && page.cursor.length > 0
+                ? { hasNextPage: true, endCursor: page.cursor }
+                : { hasNextPage: false, endCursor: null }),
+        })),
+      ),
+    );
+
   const issueFields: OnesApi["Service"]["issueFields"] = (input) =>
     pagedById((cursor) =>
       send("issueFields", Schema.Struct({ list: Schema.Array(IssueField), pageInfo: PageInfo }), {
@@ -447,6 +496,7 @@ export const make = Effect.gen(function* () {
   return OnesApi.of({
     origin: storedSite("origin").pipe(Effect.map((site) => site.origin)),
     teams,
+    projects,
     issueFields,
     issueStatuses,
     query,

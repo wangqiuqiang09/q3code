@@ -118,6 +118,119 @@ describe("OnesIssueTracker", () => {
     }),
   );
 
+  it.effect("lists project bindings across pages and filters issues by the selected project", () =>
+    Effect.gen(function* () {
+      const server = yield* startOnesTestServer({
+        ...baseAnswers(),
+        "GET /openapi/v2/project/projects": (request) =>
+          request.query.get("cursor") === "next"
+            ? { list: [{ id: "P2", name: "Product two" }], pageInfo: { hasNextPage: false } }
+            : {
+                list: [{ id: "P1", name: "Product one" }],
+                pageInfo: { hasNextPage: true, endCursor: "next" },
+              },
+      });
+      const tracker = yield* makeTracker(server.origin);
+      const credential = { token: "tok_new", fields: { domain: server.origin } };
+      const probe = yield* tracker.probeCredential(credential);
+      expect(probe.scopes).toEqual([
+        { key: TEAM, name: "Example Team 1" },
+        { key: `${TEAM}/P1`, name: "Product one · Example Team 1" },
+        { key: `${TEAM}/P2`, name: "Product two · Example Team 1" },
+      ]);
+      expect(
+        server.requests
+          .filter((request) => request.path.endsWith("/projects"))
+          .map((request) => [request.query.get("teamID"), request.authorization]),
+      ).toEqual([
+        [TEAM, "Bearer tok_new"],
+        [TEAM, "Bearer tok_new"],
+      ]);
+      yield* tracker.listIssues({
+        ...target,
+        scope: `${TEAM}/P2`,
+        state: "all",
+        involvement: "assigned",
+        viewer: "User 1",
+        sort: "updated",
+        limit: 20,
+        query: "device",
+        cursor: "next-issue",
+      });
+      const request = server.requests.at(-1)!;
+      expect(request.query.get("teamID")).toBe(TEAM);
+      expect(bodyOf(request)["query"]).toContain("project_uuid = ?");
+      expect(bodyOf(request)["variables"]).toEqual(["P2", "device", "next-issue"]);
+    }),
+  );
+
+  it.effect("falls back to ONESQL project discovery when /projects returns 403", () =>
+    Effect.gen(function* () {
+      const base = baseAnswers();
+      const server = yield* startOnesTestServer({
+        ...base,
+        "GET /openapi/v2/project/projects": Response.json(
+          { result: "FAIL", errorCode: "Forbidden", errorMsg: "Missing read:project:project" },
+          { status: 403 },
+        ),
+        "POST /openapi/v3alpha/onesql/query": (request) => {
+          const query = bodyOf(request)["query"];
+          if (Predicate.isString(query) && query.includes("uid(field006.uuid, field006.name)")) {
+            return {
+              result: "SUCCESS",
+              data: {
+                data: [
+                  { item: { field006: { uuid: "P1", name: "Alpha" } } },
+                  { item: { field006: { uuid: "P1", name: "Alpha" } } },
+                  { item: { field006: { uuid: "P2", name: "Beta" } } },
+                ],
+              },
+            };
+          }
+          return viewerFixture;
+        },
+      });
+      const tracker = yield* makeTracker(server.origin);
+      const probe = yield* tracker.probeCredential({
+        token: "tok_new",
+        fields: { domain: server.origin },
+      });
+      expect(probe.scopes).toEqual([
+        { key: TEAM, name: "Example Team 1" },
+        { key: `${TEAM}/P1`, name: "Alpha · Example Team 1" },
+        { key: `${TEAM}/P2`, name: "Beta · Example Team 1" },
+      ]);
+    }),
+  );
+
+  it.effect("refuses a comment read when an issue belongs to a different bound project", () =>
+    Effect.gen(function* () {
+      const server = yield* startOnesTestServer({
+        ...baseAnswers(),
+        [`GET ${ISSUE_PATH}`]: {
+          result: "SUCCESS",
+          data: { ...issueFixture.data, project: { id: "P1", name: "Product one" } },
+        },
+      });
+      const tracker = yield* makeTracker(server.origin);
+      const failed = yield* Effect.flip(
+        tracker.getComments({
+          ...issueTarget,
+          scope: `${TEAM}/P2`,
+          cursor: "first",
+        }),
+      );
+      expect(failed.reason).toBe("not-found");
+      expect(server.requests.some((req) => req.path.endsWith("/comments"))).toBe(false);
+      const page = yield* tracker.getComments({
+        ...issueTarget,
+        scope: `${TEAM}/P1`,
+        cursor: "first",
+      });
+      expect(page.comments).toHaveLength(4);
+    }),
+  );
+
   it.effect("lists assigned issues and maps their summary", () =>
     Effect.gen(function* () {
       const server = yield* startOnesTestServer(baseAnswers());
@@ -499,7 +612,7 @@ describe("OnesIssueTracker", () => {
         tracker: OnesApi.KIND,
         displayName: "ONES",
         host: "ones.cn",
-        scopeNoun: "team",
+        scopeNoun: "project",
         credential: {
           label: "Personal API key",
           helpUrl: null,

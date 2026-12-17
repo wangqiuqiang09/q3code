@@ -1,4 +1,4 @@
-# Manual Windows portable build: one unsigned, install-free QQ-Code-<version>-x64.exe
+# Manual Windows portable build: one install-free QQ-Code-<version>-x64.exe
 # uploaded as a workflow artifact. Nothing is published. GitHub only registers
 # workflow_dispatch on the default branch, so pushing a portable-* tag is what
 # starts a build.
@@ -62,7 +62,19 @@ jobs:
 
       - name: Build portable artifact
         shell: bash
-        run: vp run dist:desktop:artifact --platform win --target portable --arch x64 --verbose
+        env:
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+          AZURE_TRUSTED_SIGNING_ENDPOINT: ${{ secrets.AZURE_TRUSTED_SIGNING_ENDPOINT }}
+          AZURE_TRUSTED_SIGNING_ACCOUNT_NAME: ${{ secrets.AZURE_TRUSTED_SIGNING_ACCOUNT_NAME }}
+          AZURE_TRUSTED_SIGNING_CERTIFICATE_PROFILE_NAME: ${{ secrets.AZURE_TRUSTED_SIGNING_CERTIFICATE_PROFILE_NAME }}
+          AZURE_TRUSTED_SIGNING_PUBLISHER_NAME: ${{ secrets.AZURE_TRUSTED_SIGNING_PUBLISHER_NAME }}
+        run: |
+          if [[ ! -e .env ]]; then
+            cp .env.example .env
+          fi
+          vp run dist:desktop:artifact --platform win --target portable --arch x64 --verbose
 
       - name: Upload portable executable
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

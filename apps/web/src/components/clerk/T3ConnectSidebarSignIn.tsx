@@ -1,15 +1,26 @@
 import { UserButton, useAuth } from "@clerk/react";
 import { T, useMessages } from "gt-react";
-import { LogInIcon, RotateCwIcon } from "lucide-react";
+import { ClockIcon, LogInIcon, RotateCwIcon } from "lucide-react";
 
-import { hasCloudPublicConfig } from "../../cloud/publicConfig";
+import { connectBrowserOrigin, connectMissingConfig } from "../../qqcode/connect";
+import { hasCloudPublicConfig, resolveCloudPublicConfig } from "../../cloud/publicConfig";
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "../ui/sidebar";
 import { retryClerkLoad, useClerkLoadFailed } from "./clerkLoadFailure";
 import { T3_CONNECT_ACCOUNT_PAGES } from "./T3ConnectAccountPages";
 import { useT3ConnectAuthPrompt } from "./useT3ConnectAuthPrompt";
 
 export function T3ConnectSidebarSignIn() {
-  if (!hasCloudPublicConfig()) return null;
+  const m = useMessages();
+  const config = resolveCloudPublicConfig();
+  if (!hasCloudPublicConfig(config)) {
+    const restrictedOrigin =
+      config.clerkPublishableKey && config.clerkJwtTemplate && config.relayUrl;
+    return (
+      <p className="px-2 pb-2 text-xs text-muted-foreground max-md:sr-only">
+        {m(restrictedOrigin ? connectBrowserOrigin : connectMissingConfig)}
+      </p>
+    );
+  }
 
   return <ConfiguredT3ConnectSidebarSignIn />;
 }
@@ -61,7 +72,7 @@ function ConfiguredT3ConnectSidebarSignIn() {
         <SidebarMenuItem>
           <SidebarMenuButton onClick={retryClerkLoad}>
             <RotateCwIcon />
-            <span>
+            <span className="max-md:sr-only">
               <T>Retry T3 Connect</T>
             </span>
           </SidebarMenuButton>
@@ -69,14 +80,28 @@ function ConfiguredT3ConnectSidebarSignIn() {
       </SidebarMenu>
     );
   }
-  if (!isLoaded || isSignedIn) return null;
+  if (!isLoaded) {
+    return (
+      <SidebarMenu>
+        <SidebarMenuItem>
+          <SidebarMenuButton disabled aria-busy="true">
+            <ClockIcon />
+            <span className="max-md:sr-only">
+              <T>Checking T3 Connect…</T>
+            </span>
+          </SidebarMenuButton>
+        </SidebarMenuItem>
+      </SidebarMenu>
+    );
+  }
+  if (isSignedIn) return null;
 
   return (
     <SidebarMenu>
       <SidebarMenuItem>
         <SidebarMenuButton onClick={openAuthPrompt}>
           <LogInIcon />
-          <span>
+          <span className="max-md:sr-only">
             <T>Sign in to T3 Connect</T>
           </span>
         </SidebarMenuButton>

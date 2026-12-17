@@ -381,4 +381,65 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("GitGraphService"
       assert.equal((yield* git("rev-parse", "HEAD^")).stdout.trim(), incoming);
     }).pipe(Effect.scoped, Effect.provide(gitGraphTestLayer)),
   );
+
+  it.effect(
+    "supports reset modes, detached commit checkout, remote tracking checkout, and force branch delete",
+    () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const cwd = yield* fs.makeTempDirectoryScoped({ prefix: "t3-graph-more-" });
+        const driver = yield* GitVcsDriver.GitVcsDriver;
+        const graph = yield* GitGraphService.GitGraphService;
+        const git = (...args: string[]) => runGit(driver, cwd, args);
+        const run = (action: VcsGraphAction) => graph.runAction({ cwd, action });
+        yield* initRepository(driver, cwd);
+        yield* git("config", "user.name", "Fixture");
+        yield* git("config", "user.email", "fixture@example.invalid");
+        yield* fs.writeFileString(`${cwd}/file.txt`, "v1");
+        yield* git("add", "file.txt");
+        yield* git("commit", "-m", "v1");
+        const first = yield* headSha(driver, cwd);
+
+        yield* git("switch", "-c", "unmerged");
+        yield* fs.writeFileString(`${cwd}/unmerged.txt`, "u");
+        yield* git("add", "unmerged.txt");
+        yield* git("commit", "-m", "unmerged");
+        const unmergedHead = yield* headSha(driver, cwd);
+        yield* git("remote", "add", "origin", cwd);
+        yield* git("update-ref", "refs/remotes/origin/topic", unmergedHead);
+
+        yield* switchTo(driver, cwd, "main");
+        yield* Effect.flip(run({ kind: "delete-branch", ref: "unmerged", force: false }));
+        yield* run({ kind: "delete-branch", ref: "unmerged", force: true });
+        assert.equal((yield* git("branch", "--list", "unmerged")).stdout.trim(), "");
+
+        yield* fs.writeFileString(`${cwd}/file.txt`, "v2");
+        yield* git("add", "file.txt");
+        yield* git("commit", "-m", "v2");
+        const second = yield* headSha(driver, cwd);
+        yield* Effect.flip(run({ kind: "reset", sha: first, expectedHead: first, mode: "soft" }));
+        yield* run({ kind: "reset", sha: first, expectedHead: second, mode: "soft" });
+        assert.equal(yield* headSha(driver, cwd), first);
+        assert.equal(yield* fs.readFileString(`${cwd}/file.txt`), "v2");
+        yield* run({ kind: "reset", sha: first, expectedHead: first, mode: "hard" });
+        assert.equal(yield* fs.readFileString(`${cwd}/file.txt`), "v1");
+
+        yield* run({ kind: "checkout-commit", sha: unmergedHead });
+        assert.equal(yield* headSha(driver, cwd), unmergedHead);
+        assert.equal(
+          (yield* git("symbolic-ref", "--short", "-q", "HEAD").pipe(
+            Effect.orElseSucceed(() => ({ stdout: "" })),
+          )).stdout.trim(),
+          "",
+        );
+
+        yield* run({ kind: "checkout-remote-branch", ref: "origin/topic" });
+        assert.equal((yield* git("symbolic-ref", "--short", "HEAD")).stdout.trim(), "topic");
+        assert.equal(
+          (yield* git("rev-parse", "--abbrev-ref", "@{upstream}")).stdout.trim(),
+          "origin/topic",
+        );
+        assert.equal(yield* headSha(driver, cwd), unmergedHead);
+      }).pipe(Effect.scoped, Effect.provide(gitGraphTestLayer)),
+  );
 });

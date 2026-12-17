@@ -10,6 +10,7 @@ export interface OnesIssueFieldIds {
   readonly createdAt: string;
   readonly updatedAt: string;
   readonly displayId: string;
+  readonly project?: string | undefined;
 }
 
 const FIELD_TYPES: ReadonlyArray<readonly [keyof OnesIssueFieldIds, string]> = [
@@ -20,6 +21,7 @@ const FIELD_TYPES: ReadonlyArray<readonly [keyof OnesIssueFieldIds, string]> = [
   ["createdAt", "create_time"],
   ["updatedAt", "update_time"],
   ["displayId", "display_id"],
+  ["project", "project"],
 ];
 
 const FIELD_TYPE_BY_KEY = new Map<string, string>(FIELD_TYPES.map(([key, type]) => [type, key]));
@@ -39,6 +41,7 @@ export function findIssueFieldIds(
   const createdAt = ids.get("createdAt");
   const updatedAt = ids.get("updatedAt");
   const displayId = ids.get("displayId");
+  const project = ids.get("project");
   if (
     title === undefined ||
     status === undefined ||
@@ -50,7 +53,16 @@ export function findIssueFieldIds(
   ) {
     return null;
   }
-  return { title, status, assignee, creator, createdAt, updatedAt, displayId };
+  return {
+    title,
+    status,
+    assignee,
+    creator,
+    createdAt,
+    updatedAt,
+    displayId,
+    ...(project === undefined ? {} : { project }),
+  };
 }
 
 export interface OnesListQueryInput {
@@ -60,6 +72,7 @@ export interface OnesListQueryInput {
     readonly closed: ReadonlyArray<string>;
   };
   readonly state: IssueListState;
+  readonly projectId?: string | undefined;
   readonly involvement: Exclude<IssueInvolvementFilter, { readonly involvement: "mentioned" }>;
   readonly query?: string | undefined;
   readonly sort: IssueListSort;
@@ -104,6 +117,10 @@ export function buildIssueListQuery(input: OnesListQueryInput): {
 
   const conditions: string[] = [];
   const variables: string[] = [];
+  if (input.projectId !== undefined) {
+    conditions.push("project_uuid = ?");
+    variables.push(input.projectId);
+  }
 
   const involvement = involvementCondition(fields, input.involvement);
   if (involvement !== null) conditions.push(involvement);

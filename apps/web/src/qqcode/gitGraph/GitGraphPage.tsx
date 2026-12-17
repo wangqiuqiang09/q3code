@@ -1,10 +1,14 @@
+import { AuthSourceControlWriteScope } from "@t3tools/contracts";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/models";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { T, useGT } from "gt-react";
+import { LocateFixedIcon, PanelBottomCloseIcon, PanelBottomOpenIcon } from "lucide-react";
 import type { LegendListRef } from "@legendapp/list/react";
 
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
+import { useCopyToClipboard } from "../../hooks/useCopyToClipboard";
+import { readLocalApi } from "../../localApi";
 import { useNativeTitlebarHeight } from "../../lib/windowControlsOverlay";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
@@ -13,13 +17,22 @@ import { reviewEnvironment } from "../../state/review";
 import { useProjects } from "../../state/entities";
 import { useEnvironments } from "../../state/environments";
 import { useEnvironmentQuery } from "../../state/query";
+import { useEnvironmentScope } from "../../state/session";
 import { useCommitGraphPages } from "./commitGraphPages";
 import { vcsEnvironment } from "../../state/vcs";
 import { CommitDetailPanel } from "./CommitDetailPanel";
-import { CreateCommitRef } from "./CreateCommitRef";
+import {
+  CreateCommitRef,
+  CreateCommitRefDialog,
+  type CreateCommitRefTarget,
+} from "./CreateCommitRef";
 import { CommitGraphList } from "./CommitGraphList";
 import { GitGraphScopePicker, type HistoryScope } from "./GitGraphScopePicker";
-import { GraphRepositoryActions } from "./GraphRepositoryActions";
+import { GraphSplitPane } from "./GraphSplitPane";
+import {
+  GraphRepositoryActions,
+  type GraphRepositoryActionsHandle,
+} from "./GraphRepositoryActions";
 import { GitGraphToolbar } from "./GitGraphToolbar";
 import { gitGraphProjectKey } from "./gitGraphSearch";
 
@@ -76,6 +89,8 @@ function GitGraphProjectView({
   const titlebarHeight = useNativeTitlebarHeight();
   const listRef = useRef<LegendListRef | null>(null);
   const findInputRef = useRef<HTMLInputElement | null>(null);
+  const repoActionsRef = useRef<GraphRepositoryActionsHandle | null>(null);
+  const [createRefTarget, setCreateRefTarget] = useState<CreateCommitRefTarget | null>(null);
   const [scope, setScope] = useState<HistoryScope>("all");
   const [includeRemote, setIncludeRemote] = useState(true);
   const [selectedSha, setSelectedSha] = useState<string | null>(null);
@@ -84,8 +99,11 @@ function GitGraphProjectView({
   const [workingTree, setWorkingTree] = useState(false);
   const [workingTreeBaseSha, setWorkingTreeBaseSha] = useState<string | null>(null);
   const [query, setQuery] = useState("");
+  const [showDetails, setShowDetails] = useState(true);
+  const { copyToClipboard } = useCopyToClipboard();
   const environmentId = project.environmentId;
   const cwd = project.workspaceRoot;
+  const canWrite = useEnvironmentScope(environmentId, AuthSourceControlWriteScope);
   const statusQuery = useEnvironmentQuery(vcsEnvironment.status({ environmentId, input: { cwd } }));
   const status = statusQuery.data?.isRepo ? statusQuery.data : null;
   const hasWorkingTreeChanges = status?.hasWorkingTreeChanges === true;
@@ -143,6 +161,7 @@ function GitGraphProjectView({
     setChoosingComparison(false);
   };
   const selectCommit = (sha: string, compare: boolean) => {
+    setShowDetails(true);
     setWorkingTree(false);
     setChoosingComparison(false);
     if ((compare || choosingComparison) && selectedCommit) {
@@ -155,10 +174,83 @@ function GitGraphProjectView({
     setComparisonBaseSha(null);
     setSelectedSha(sha);
   };
+  const compareWorkingTree = (sha: string) => {
+    clearComparison();
+    setWorkingTreeBaseSha(sha);
+    setWorkingTree(true);
+    setShowDetails(true);
+  };
+  const openCommitMenu = async (
+    sha: string,
+    x: number,
+    y: number,
+    source: "mouse" | "keyboard",
+  ) => {
+    const api = readLocalApi();
+    if (!api) return;
+    const targetCommit = commitGraph.commits.find((commit) => commit.sha === sha) ?? null;
+    const canActOnCommit = canWrite && status !== null && targetCommit !== null;
+    const hasRemoteRef = targetCommit?.refs.some((ref) => ref.kind === "remote") ?? false;
+    const action = await api.contextMenu
+      .show(
+        [
+          { id: "details", label: gt`Show commit details` },
+          ...(selectedCommit !== null && sha !== selectedCommit.sha
+            ? [{ id: "compare" as const, label: gt`Compare with selected commit` }]
+            : []),
+          { id: "working-tree", label: gt`Compare working tree with this commit` },
+          ...(canActOnCommit && commitGraph.scopeApplied
+            ? [
+                { id: "create-branch" as const, label: gt`Create branch here` },
+                { id: "create-tag" as const, label: gt`Create tag here` },
+              ]
+            : []),
+          ...(canActOnCommit
+            ? [
+                ...(status.refName !== null
+                  ? [
+                      { id: "merge" as const, label: gt`Merge into current branch` },
+                      { id: "rebase" as const, label: gt`Rebase current branch onto this commit` },
+                      { id: "reset" as const, label: gt`Reset current branch to this commit` },
+                    ]
+                  : []),
+                { id: "cherry-pick" as const, label: gt`Cherry-pick this commit` },
+                { id: "revert" as const, label: gt`Revert this commit` },
+                { id: "checkout-commit" as const, label: gt`Checkout this commit (detached HEAD)` },
+                ...(hasRemoteRef
+                  ? [{ id: "checkout-remote-branch" as const, label: gt`Checkout remote branch` }]
+                  : []),
+              ]
+            : []),
+          { id: "copy", label: gt`Copy SHA` },
+        ],
+        { x, y },
+        source,
+      )
+      .catch(() => null);
+    if (action === "details" || action === "compare") selectCommit(sha, action === "compare");
+    if (action === "working-tree") compareWorkingTree(sha);
+    if (action === "create-branch") setCreateRefTarget({ sha, kind: "branch" });
+    if (action === "create-tag") setCreateRefTarget({ sha, kind: "tag" });
+    if (
+      targetCommit !== null &&
+      (action === "merge" ||
+        action === "rebase" ||
+        action === "reset" ||
+        action === "cherry-pick" ||
+        action === "revert" ||
+        action === "checkout-commit" ||
+        action === "checkout-remote-branch")
+    ) {
+      repoActionsRef.current?.openForCommit(targetCommit, action);
+    }
+    if (action === "copy") copyToClipboard(sha);
+  };
   const jumpToIndex = (index: number) => {
     const commit = commitGraph.commits[index];
     if (!commit) return;
     setWorkingTree(false);
+    setShowDetails(true);
     clearComparison();
     setSelectedSha(commit.sha);
     void listRef.current?.scrollToIndex({ index, animated: false, viewPosition: 0.5 });
@@ -206,7 +298,7 @@ function GitGraphProjectView({
   return (
     <section
       aria-label={gt`Git graph`}
-      className="flex h-full min-h-0 min-w-0 flex-1 flex-col"
+      className="@container flex h-full min-h-0 min-w-0 flex-1 flex-col"
       onKeyDown={(event) => {
         if (
           event.defaultPrevented ||
@@ -260,6 +352,7 @@ function GitGraphProjectView({
         />
         {status !== null ? (
           <GraphRepositoryActions
+            actionRef={repoActionsRef}
             environmentId={environmentId}
             cwd={cwd}
             commit={selectedCommit}
@@ -268,8 +361,17 @@ function GitGraphProjectView({
             onSettled={handleRefresh}
           />
         ) : null}
+        <CreateCommitRefDialog
+          key={createRefTarget ? `${createRefTarget.kind}:${createRefTarget.sha}` : "closed"}
+          environmentId={environmentId}
+          cwd={cwd}
+          target={createRefTarget}
+          onClose={() => setCreateRefTarget(null)}
+          onSuccess={handleRefresh}
+        />
         {headIndex >= 0 ? (
           <Button size="sm" variant="ghost" onClick={() => jumpToIndex(headIndex)}>
+            <LocateFixedIcon className="size-3.5" />
             <T>Go to HEAD</T>
           </Button>
         ) : null}
@@ -279,7 +381,7 @@ function GitGraphProjectView({
           <T>This server only supports current branch history.</T>
         </p>
       ) : null}
-      <div className="flex flex-wrap items-center gap-1.5 border-b border-border/60 px-3 py-1.5">
+      <div className="flex flex-wrap items-center gap-1.5 border-b border-border/60 bg-muted/15 px-3 py-1.5">
         <div className="w-52 max-w-full">
           <Input
             ref={findInputRef}
@@ -299,7 +401,10 @@ function GitGraphProjectView({
         </div>
         {needle ? (
           <>
-            <span role="status" className="text-xs tabular-nums text-muted-foreground">
+            <span
+              role="status"
+              className="rounded-full bg-muted px-2 py-0.5 text-2xs font-medium tabular-nums text-muted-foreground"
+            >
               {matches.length === 0
                 ? gt`No loaded matches`
                 : `${matchPosition + 1}/${matches.length}`}
@@ -336,23 +441,41 @@ function GitGraphProjectView({
             ) : null}
           </>
         ) : null}
+        <div className="ml-auto">
+          <Button
+            size="sm"
+            variant="ghost"
+            aria-pressed={showDetails}
+            onClick={() => setShowDetails(!showDetails)}
+          >
+            {showDetails ? (
+              <PanelBottomCloseIcon className="size-3.5" />
+            ) : (
+              <PanelBottomOpenIcon className="size-3.5" />
+            )}
+            {showDetails ? gt`Hide details` : gt`Show details`}
+          </Button>
+        </div>
       </div>
       {hasWorkingTreeChanges ? (
         <button
           type="button"
           aria-pressed={showWorkingTree}
-          className="shrink-0 border-b border-border/60 px-3 py-1.5 text-left text-xs font-medium hover:bg-accent/60 aria-pressed:bg-accent"
+          className="flex shrink-0 items-center gap-2 border-b border-border/60 bg-warning/5 px-3 py-1.5 text-left text-xs font-medium text-foreground transition-colors hover:bg-warning/10 aria-pressed:bg-accent"
           onClick={() => {
             clearComparison();
             setWorkingTreeBaseSha(null);
             setWorkingTree(true);
+            setShowDetails(true);
           }}
         >
+          <span className="size-2 shrink-0 rounded-full bg-warning" />
           <T>Uncommitted changes</T>
         </button>
       ) : null}
-      <div className="flex min-h-0 flex-1 flex-col">
-        <div className="flex min-h-20 basis-[44%] flex-col border-b border-border/60">
+      <GraphSplitPane
+        showDetails={showDetails}
+        history={
           <CommitGraphList
             listRef={listRef}
             commits={commitGraph.commits}
@@ -361,6 +484,7 @@ function GitGraphProjectView({
             comparisonBaseSha={comparisonBase}
             matches={matches}
             onSelect={selectCommit}
+            onOpenMenu={openCommitMenu}
             isLoadingFirstPage={commitGraph.isLoadingFirstPage || isStatusLoading}
             isFetchingNextPage={commitGraph.isFetchingNextPage}
             error={statusQuery.error ?? commitGraph.error}
@@ -371,91 +495,92 @@ function GitGraphProjectView({
             onRetryNextPage={commitGraph.retryNextPage}
             onRefresh={handleRefresh}
           />
-        </div>
-        {!showWorkingTree && selectedCommit !== null ? (
-          <div className="flex flex-wrap items-center gap-1 border-b border-border/60 px-3 py-1">
-            {comparisonBase ? (
-              <>
-                <span className="mr-2 font-mono text-xs">
-                  {comparisonBase.slice(0, 7)} → {selectedCommit.sha.slice(0, 7)}
-                </span>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => {
-                    setSelectedSha(comparisonBase);
-                    setComparisonBaseSha(selectedCommit.sha);
-                  }}
-                >
-                  <T>Swap commits</T>
-                </Button>
-                <Button size="sm" variant="ghost" onClick={clearComparison}>
+        }
+        details={
+          <>
+            {!showWorkingTree && selectedCommit !== null ? (
+              <div className="flex flex-wrap items-center gap-1 border-b border-border/60 bg-muted/15 px-3 py-1">
+                {comparisonBase ? (
+                  <>
+                    <span className="mr-2 rounded-md bg-primary/10 px-2 py-0.5 font-mono text-xs font-medium text-primary ring-1 ring-inset ring-primary/20">
+                      {comparisonBase.slice(0, 7)} → {selectedCommit.sha.slice(0, 7)}
+                    </span>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => {
+                        setSelectedSha(comparisonBase);
+                        setComparisonBaseSha(selectedCommit.sha);
+                      }}
+                    >
+                      <T>Swap commits</T>
+                    </Button>
+                    <Button size="sm" variant="ghost" onClick={clearComparison}>
+                      <T>Clear comparison</T>
+                    </Button>
+                  </>
+                ) : (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    aria-pressed={choosingComparison}
+                    disabled={commitGraph.commits.length < 2}
+                    onClick={() => setChoosingComparison(!choosingComparison)}
+                  >
+                    {choosingComparison
+                      ? gt`Choose the base commit (click to cancel)`
+                      : gt`Compare with another commit`}
+                  </Button>
+                )}
+                {comparisonBase === null && !choosingComparison ? (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => compareWorkingTree(selectedCommit.sha)}
+                  >
+                    <T>Compare working tree with this commit</T>
+                  </Button>
+                ) : null}
+                {commitGraph.scopeApplied && comparisonBase === null && !choosingComparison ? (
+                  <CreateCommitRef
+                    key={selectedCommit.sha}
+                    environmentId={environmentId}
+                    cwd={cwd}
+                    sha={selectedCommit.sha}
+                    onSuccess={handleRefresh}
+                  />
+                ) : null}
+              </div>
+            ) : null}
+            {showWorkingTree && workingTreeBaseSha !== null ? (
+              <div className="flex items-center gap-2 border-b px-3 py-1 text-xs">
+                <T>Working tree compared with</T>
+                <span className="font-mono">{workingTreeBaseSha.slice(0, 7)}</span>
+                <Button size="sm" variant="ghost" onClick={() => setWorkingTree(false)}>
                   <T>Clear comparison</T>
                 </Button>
-              </>
-            ) : (
-              <Button
-                size="sm"
-                variant="ghost"
-                aria-pressed={choosingComparison}
-                disabled={commitGraph.commits.length < 2}
-                onClick={() => setChoosingComparison(!choosingComparison)}
-              >
-                {choosingComparison
-                  ? gt`Choose the base commit (click to cancel)`
-                  : gt`Compare with another commit`}
-              </Button>
-            )}
-            {comparisonBase === null && !choosingComparison ? (
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={() => {
-                  setWorkingTreeBaseSha(selectedCommit.sha);
-                  setWorkingTree(true);
-                }}
-              >
-                <T>Compare working tree with this commit</T>
-              </Button>
+              </div>
             ) : null}
-            {commitGraph.scopeApplied && comparisonBase === null && !choosingComparison ? (
-              <CreateCommitRef
-                key={selectedCommit.sha}
-                environmentId={environmentId}
-                cwd={cwd}
-                sha={selectedCommit.sha}
-                onSuccess={handleRefresh}
-              />
-            ) : null}
-          </div>
-        ) : null}
-        {showWorkingTree && workingTreeBaseSha !== null ? (
-          <div className="flex items-center gap-2 border-b px-3 py-1 text-xs">
-            <T>Working tree compared with</T>
-            <span className="font-mono">{workingTreeBaseSha.slice(0, 7)}</span>
-            <Button size="sm" variant="ghost" onClick={() => setWorkingTree(false)}>
-              <T>Clear comparison</T>
-            </Button>
-          </div>
-        ) : null}
-        <CommitDetailPanel
-          key={
-            showWorkingTree
-              ? `working-tree:${workingTreeBaseSha ?? ""}`
-              : `${selectedCommit?.sha ?? "none"}:${comparisonBase ?? ""}`
-          }
-          environmentId={environmentId}
-          cwd={cwd}
-          commit={showWorkingTree ? null : selectedCommit}
-          workingTree={showWorkingTree}
-          workingTreeBaseSha={showWorkingTree ? workingTreeBaseSha : null}
-          comparisonBaseSha={comparisonBase}
-          onSelectParent={(sha) =>
-            jumpToIndex(commitGraph.commits.findIndex((commit) => commit.sha === sha))
-          }
-          loadedShas={new Set(commitGraph.commits.map((commit) => commit.sha))}
-        />
-      </div>
+            <CommitDetailPanel
+              key={
+                showWorkingTree
+                  ? `working-tree:${workingTreeBaseSha ?? ""}`
+                  : `${selectedCommit?.sha ?? "none"}:${comparisonBase ?? ""}`
+              }
+              environmentId={environmentId}
+              cwd={cwd}
+              commit={showWorkingTree ? null : selectedCommit}
+              workingTree={showWorkingTree}
+              workingTreeBaseSha={showWorkingTree ? workingTreeBaseSha : null}
+              comparisonBaseSha={comparisonBase}
+              onSelectParent={(sha) =>
+                jumpToIndex(commitGraph.commits.findIndex((commit) => commit.sha === sha))
+              }
+              loadedShas={new Set(commitGraph.commits.map((commit) => commit.sha))}
+            />
+          </>
+        }
+      />
     </section>
   );
 }

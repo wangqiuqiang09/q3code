@@ -52,9 +52,16 @@ export function layoutCommitGraph(
     } else {
       lanes[lane] = firstParent;
       for (const parent of otherParents) {
-        const target = firstFree();
-        lanes[target] = parent;
-        forks.push(target);
+        const existing = lanes.indexOf(parent);
+        if (existing !== -1) {
+          if (existing !== lane && !forks.includes(existing)) {
+            forks.push(existing);
+          }
+        } else {
+          const target = firstFree();
+          lanes[target] = parent;
+          forks.push(target);
+        }
       }
     }
 

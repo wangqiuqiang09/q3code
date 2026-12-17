@@ -36,8 +36,8 @@ describe("issueTrackerSummary", () => {
     );
 
   it("picks the article from the display name's first letter", () => {
-    expect(summary("ONES", "team", "Personal API key")).toBe(
-      "Connected as alice · no projects linked yet. Link one to an ONES team to list its issues.",
+    expect(summary("ONES", "project", "Personal API key")).toBe(
+      "Connected as alice · no projects linked yet. Link one to an ONES project to list its issues.",
     );
     expect(summary("Linear", "team", "API token")).toBe(
       "Connected as alice · no projects linked yet. Link one to a Linear team to list its issues.",

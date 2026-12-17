@@ -61,6 +61,8 @@ export type VcsFetchGraphRemotesInput = typeof VcsFetchGraphRemotesInput.Type;
 const GraphObjectId = Schema.String.check(Schema.isPattern(/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/));
 export const VcsGraphSequence = Schema.Literals(["merge", "rebase", "cherry-pick", "revert"]);
 export type VcsGraphSequence = typeof VcsGraphSequence.Type;
+export const VcsGraphResetMode = Schema.Literals(["soft", "mixed", "hard"]);
+export type VcsGraphResetMode = typeof VcsGraphResetMode.Type;
 
 const VcsGraphStash = Schema.Struct({
   selector: Schema.String.check(Schema.isPattern(/^stash@\{[0-9]+\}$/)),
@@ -85,9 +87,22 @@ export const VcsGraphAction = Schema.Union([
     expectedHead: GraphObjectId,
     mainline: Schema.optionalKey(PositiveInt),
   }),
+  Schema.Struct({
+    kind: Schema.Literal("reset"),
+    sha: GraphObjectId,
+    expectedHead: GraphObjectId,
+    mode: VcsGraphResetMode,
+  }),
+  Schema.Struct({ kind: Schema.Literal("checkout-commit"), sha: GraphObjectId }),
+  Schema.Struct({ kind: Schema.Literal("checkout-remote-branch"), ref: GitRefName }),
   Schema.Struct({ kind: Schema.Literals(["continue", "abort"]), sequence: VcsGraphSequence }),
   Schema.Struct({ kind: Schema.Literal("rename-branch"), ref: GitRefName, name: GitRefName }),
-  Schema.Struct({ kind: Schema.Literals(["delete-branch", "delete-tag"]), ref: GitRefName }),
+  Schema.Struct({
+    kind: Schema.Literal("delete-branch"),
+    ref: GitRefName,
+    force: Schema.optionalKey(Schema.Boolean),
+  }),
+  Schema.Struct({ kind: Schema.Literal("delete-tag"), ref: GitRefName }),
   Schema.Struct({ kind: Schema.Literal("push-tag"), ref: GitRefName, remote: GitRefName }),
   Schema.Struct({
     kind: Schema.Literal("stash-save"),

@@ -390,4 +390,34 @@ describe("OnesApi", () => {
       expect(executed?.body).toEqual({ id: "LHbgr8Mb" });
     }),
   );
+
+  it.effect("lists projects with pagination.hasMore/cursor and omitted pageInfo", () =>
+    Effect.gen(function* () {
+      const server = yield* startOnesTestServer({
+        "GET /openapi/v2/project/projects": (request) =>
+          request.query.get("cursor") === "c1"
+            ? {
+                result: "SUCCESS",
+                data: {
+                  list: [{ id: "P2", name: "Project Two" }],
+                },
+              }
+            : {
+                result: "SUCCESS",
+                data: {
+                  list: [{ id: "P1", name: "Project One" }],
+                  pagination: { hasMore: true, cursor: "c1" },
+                },
+              },
+      });
+      const api = yield* makeApi(server.origin);
+      const projects = yield* api.projects({ teamId: TEAM });
+      expect(projects).toEqual([
+        { id: "P1", name: "Project One" },
+        { id: "P2", name: "Project Two" },
+      ]);
+      expect(server.requests).toHaveLength(2);
+      expect(server.requests[1]?.query.get("cursor")).toBe("c1");
+    }),
+  );
 });

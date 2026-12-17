@@ -192,4 +192,44 @@ describe("layoutCommitGraph", () => {
   it("returns no rows for no commits", () => {
     expect(layoutCommitGraph([])).toEqual([]);
   });
+
+  it("reuses an existing lane when a merge parent is already tracked", () => {
+    expect(
+      layoutCommitGraph([
+        { sha: "F", parents: ["B"] },
+        { sha: "M", parents: ["A", "B"] },
+        { sha: "A", parents: ["B"] },
+        { sha: "B", parents: [] },
+      ]),
+    ).toEqual([
+      { sha: "F", lane: 0, laneCount: 1, above: [false], below: [true], joins: [], forks: [] },
+      {
+        sha: "M",
+        lane: 1,
+        laneCount: 2,
+        above: [true, false],
+        below: [true, true],
+        joins: [],
+        forks: [0],
+      },
+      {
+        sha: "A",
+        lane: 1,
+        laneCount: 2,
+        above: [true, true],
+        below: [true, true],
+        joins: [],
+        forks: [],
+      },
+      {
+        sha: "B",
+        lane: 0,
+        laneCount: 2,
+        above: [true, true],
+        below: [false, false],
+        joins: [1],
+        forks: [],
+      },
+    ]);
+  });
 });

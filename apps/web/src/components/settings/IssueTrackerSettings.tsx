@@ -20,6 +20,12 @@ import type {
   ProjectId,
 } from "@t3tools/contracts";
 
+import {
+  onesProjectBindingDescription,
+  onesTeamScopeLabel,
+  onesLegacyServer,
+  onesProjectsEmpty,
+} from "../../qqcode/issueTrackers";
 import { useEnvironmentQuery } from "../../state/query";
 import { issueTrackerEnvironment } from "../../state/issueTrackers";
 import { useProjects, useServerConfigs } from "../../state/entities";
@@ -93,6 +99,7 @@ export function IssueTrackerSettings({ environmentId }: { readonly environmentId
             environmentId={environmentId}
             tracker={account}
             bindings={issueTrackerBindings(query.data)}
+            refresh={query.refresh}
             refreshing={query.isPending}
             refreshFailed={query.error !== null}
             canAddAccount={canAddAccount && account.accountId === undefined}
@@ -107,6 +114,7 @@ function TrackerRow({
   environmentId,
   tracker,
   bindings,
+  refresh,
   refreshing,
   refreshFailed,
   canAddAccount,
@@ -114,6 +122,7 @@ function TrackerRow({
   readonly environmentId: EnvironmentId;
   readonly tracker: IssueTrackerConnection;
   readonly bindings: IssueTrackerConnectionList["bindings"];
+  readonly refresh: () => void;
   readonly refreshing: boolean;
   readonly refreshFailed: boolean;
   readonly canAddAccount: boolean;
@@ -288,6 +297,7 @@ function TrackerRow({
                   environmentId={environmentId}
                   tracker={tracker}
                   bindings={bindings}
+                  refresh={refresh}
                   refreshing={refreshing}
                   refreshFailed={refreshFailed}
                 />
@@ -312,16 +322,22 @@ function ProjectBindings({
   environmentId,
   tracker,
   bindings,
+  refresh,
   refreshing,
   refreshFailed,
 }: {
   readonly environmentId: EnvironmentId;
   readonly tracker: IssueTrackerConnection;
   readonly bindings: IssueTrackerConnectionList["bindings"];
+  readonly refresh: () => void;
   readonly refreshing: boolean;
   readonly refreshFailed: boolean;
 }) {
   const gt = useGT();
+  const messages = useMessages();
+  const isOnes = tracker.tracker === "ones";
+  const onesScopeLabel = (key: string, name: string) =>
+    key.includes("/") ? name : messages(onesTeamScopeLabel(name));
   const projects = useProjects().filter((project) => project.environmentId === environmentId);
   const bind = useAtomCommand(issueTrackerEnvironment.bindProject, {
     label: `bind project to ${tracker.displayName}`,
@@ -333,11 +349,28 @@ function ProjectBindings({
   const busy = saving || (held && refreshing);
   const bound = (projectId: ProjectId) =>
     picks[projectId] ?? boundIssueTrackerScopes(tracker, bindings[projectId]);
-  if (projects.length === 0 || !hasIssueTrackerTeams(tracker, bindings)) return null;
+  const hasOptions = hasIssueTrackerTeams(tracker, bindings);
+  if (projects.length === 0 || (!isOnes && !hasOptions)) return null;
+
+  const bindableProjects = hasOptions ? projects : [];
+  const onesDescription =
+    tracker.scopeNoun === "team"
+      ? onesLegacyServer
+      : tracker.scopes.some((scope) => scope.key.includes("/"))
+        ? onesProjectBindingDescription
+        : onesProjectsEmpty;
 
   const change = async (projectId: ProjectId, scopes: ReadonlyArray<string>) => {
     if (busy) return;
-    const binding = issueTrackerBindingFor(tracker, bound(projectId), scopes);
+    const previous = bound(projectId);
+    const added = isOnes ? scopes.find((scope) => !previous.includes(scope)) : undefined;
+    const normalized =
+      added === undefined
+        ? scopes
+        : added.includes("/")
+          ? scopes.filter((scope) => scope !== added.split("/")[0])
+          : scopes.filter((scope) => !scope.startsWith(`${added}/`));
+    const binding = issueTrackerBindingFor(tracker, previous, normalized);
     const before = picks[projectId];
     setSaving(true);
     setPicks((current) => ({
@@ -356,9 +389,20 @@ function ProjectBindings({
     <>
       <SettingsRow
         title={gt`Projects`}
-        description={gt`Pick one or more ${{ tracker: tracker.displayName }} ${{ scope: tracker.scopeNoun }}s for each project. Their issues list beside the repository's own, and agents file new issues in the first one unless asked for another.`}
+        description={
+          isOnes
+            ? messages(onesDescription)
+            : gt`Pick one or more ${{ tracker: tracker.displayName }} ${{ scope: tracker.scopeNoun }}s for each project. Their issues list beside the repository's own, and agents file new issues in the first one unless asked for another.`
+        }
+        control={
+          isOnes ? (
+            <Button size="xs" variant="outline" disabled={saving || refreshing} onClick={refresh}>
+              <T>Refresh</T>
+            </Button>
+          ) : null
+        }
       />
-      {projects.map((project) => {
+      {bindableProjects.map((project) => {
         // A project bound to another tracker or account keeps that binding; this picker shows it unbound.
         const value = bound(project.id);
         const options = issueTrackerScopeOptions(tracker, value);
@@ -382,9 +426,11 @@ function ProjectBindings({
                     {value.length === 0
                       ? gt`Not bound`
                       : value
-                          .map(
-                            (key) => tracker.scopes.find((scope) => scope.key === key)?.name ?? key,
-                          )
+                          .map((key) => {
+                            const name =
+                              tracker.scopes.find((scope) => scope.key === key)?.name ?? key;
+                            return isOnes ? onesScopeLabel(key, name) : name;
+                          })
                           .join(", ")}
                   </SelectValue>
                 </SelectTrigger>
@@ -399,7 +445,9 @@ function ProjectBindings({
                     >
                       <span className="flex items-center gap-2">
                         <CheckboxMark checked={value.includes(scope.key)} />
-                        {scope.name} ({scope.key})
+                        {isOnes
+                          ? onesScopeLabel(scope.key, scope.name)
+                          : `${scope.name} (${scope.key})`}
                       </span>
                     </SelectItem>
                   ))}

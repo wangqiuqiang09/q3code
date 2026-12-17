@@ -46,8 +46,24 @@ test(
     await search.fill("Beta change");
     await browser.keyboard.press("Enter");
     await expect(beta).toHaveAttribute("aria-pressed", "true");
-    await screen.getByRole("button", "Compare with another commit", { exact: true }).tap();
-    await alpha.tap();
+    await browser.evaluate(() => {
+      const row = [...document.querySelectorAll("button")].find((button) =>
+        button.textContent?.includes("Alpha change"),
+      );
+      if (!row) throw new Error("Alpha change row is missing");
+      const bounds = row.getBoundingClientRect();
+      row.dispatchEvent(
+        new MouseEvent("contextmenu", {
+          bubbles: true,
+          cancelable: true,
+          button: 2,
+          clientX: bounds.left + 24,
+          clientY: bounds.top + 10,
+        }),
+      );
+      return null;
+    });
+    await screen.getByRole("menuitem", "Compare with selected commit", { exact: true }).tap();
     await expect(screen.getByRole("button", "Swap commits", { exact: true })).toBeVisible();
     await expect(screen.getByRole("button", /sample\.txt/)).toBeVisible();
     const patch = async () =>
@@ -151,6 +167,31 @@ test(
       )
       .toBeGreaterThanOrEqual(44);
     await app.screenshot("git-graph-with-native-caption");
+    const divider = screen.getByRole("separator", "Resize commit history", { exact: true });
+    await expect(divider).toBeVisible();
+    await screen.getByRole("button", "Hide details", { exact: true }).tap();
+    await expect(divider).toHaveCount(0);
+    await expect(beta).toBeVisible();
+    await screen.getByRole("button", "Show details", { exact: true }).tap();
+    await browser.evaluate(() => {
+      const divider = document.querySelector<HTMLElement>('[aria-label="Resize commit history"]');
+      const graph = document.querySelector<HTMLElement>('[aria-label="Git graph"]');
+      if (graph) {
+        graph.style.maxWidth = "729px";
+        graph.style.maxHeight = "667px";
+      }
+      divider?.focus();
+      return null;
+    });
+    await browser.keyboard.press("End");
+    await expect(divider).toHaveAttribute("aria-valuenow", "76");
+    await browser.keyboard.press("ArrowUp");
+    await expect(divider).toHaveAttribute("aria-valuenow", "72");
+    for (let step = 0; step < 4; step++) await browser.keyboard.press("ArrowUp");
+    await expect(divider).toHaveAttribute("aria-valuenow", "56");
+    await beta.tap();
+    await expect.poll(patch).toContain("beta endpoint");
+    await app.screenshot("git-graph-resized-history");
 
     await runPromise(git("restore", "--", "sample.txt"));
     await browser

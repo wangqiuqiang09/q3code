@@ -1,6 +1,7 @@
 import type { EnvironmentId, ReviewDiffFileStat, VcsCommitGraphCommit } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
 import { T, useMessages } from "gt-react";
+import { GitBranchIcon, GlobeIcon, TagIcon } from "lucide-react";
 import { useState } from "react";
 
 import { useLocalStorage } from "~/hooks/useLocalStorage";
@@ -147,8 +148,8 @@ export function CommitDetailPanel({
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       {commit === null ? null : (
-        <details className="max-h-[40%] shrink-0 overflow-auto border-b border-border/60 px-3 py-1.5">
-          <summary className="cursor-pointer break-words text-xs font-semibold text-foreground">
+        <details className="max-h-[40%] shrink-0 overflow-auto border-b border-border/60 bg-muted/20 px-3 py-2">
+          <summary className="cursor-pointer break-words text-xs font-semibold text-foreground select-none">
             {commit.subject}
           </summary>
           {commit.body.trim().length > 0 ? (
@@ -194,13 +195,18 @@ export function CommitDetailPanel({
                       <button
                         key={parent}
                         type="button"
-                        className="underline underline-offset-2"
+                        className="rounded bg-muted/70 px-1.5 py-0.5 text-2xs transition-colors hover:bg-accent hover:text-foreground"
                         onClick={() => onSelectParent(parent)}
                       >
                         {parent.slice(0, 7)}
                       </button>
                     ) : (
-                      <span key={parent}>{parent.slice(0, 7)}</span>
+                      <span
+                        key={parent}
+                        className="rounded bg-muted/40 px-1.5 py-0.5 text-2xs text-muted-foreground"
+                      >
+                        {parent.slice(0, 7)}
+                      </span>
                     ),
                   )}
                 </dd>
@@ -216,13 +222,22 @@ export function CommitDetailPanel({
                     <span
                       key={`${ref.kind}:${ref.name}`}
                       className={cn(
-                        "max-w-32 truncate rounded px-1.5 py-0.5 text-3xs leading-none",
+                        "inline-flex max-w-36 items-center gap-1 truncate rounded px-1.5 py-0.5 text-3xs font-medium leading-none",
                         ref.kind === "local"
-                          ? "bg-primary text-primary-foreground"
-                          : "border border-border text-muted-foreground",
+                          ? "bg-primary/12 text-foreground ring-1 ring-inset ring-primary/20"
+                          : ref.kind === "tag"
+                            ? "bg-warning/12 text-warning ring-1 ring-inset ring-warning/25"
+                            : "bg-muted/70 text-muted-foreground ring-1 ring-inset ring-border/70",
                       )}
                     >
-                      {ref.name}
+                      {ref.kind === "local" ? (
+                        <GitBranchIcon className="size-2.5 shrink-0 text-primary" />
+                      ) : ref.kind === "tag" ? (
+                        <TagIcon className="size-2.5 shrink-0" />
+                      ) : (
+                        <GlobeIcon className="size-2.5 shrink-0 opacity-70" />
+                      )}
+                      <span className="truncate">{ref.name}</span>
                     </span>
                   ))}
                 </dd>
@@ -256,7 +271,7 @@ export function CommitDetailPanel({
             </div>
           ) : (
             <>
-              <div className="flex max-h-32 shrink-0 flex-col border-b border-border/60 md:max-h-full md:w-64 md:border-r md:border-b-0">
+              <div className="flex max-h-32 shrink-0 flex-col border-b border-border/60 bg-muted/10 md:max-h-full md:w-64 md:border-r md:border-b-0">
                 {!workingTree ? (
                   <div className="flex items-center justify-between border-b border-border/60 px-2 py-1">
                     <Button

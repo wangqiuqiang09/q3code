@@ -101,7 +101,8 @@ export const makeGraphActions = Effect.fn("GitGraphService.makeGraphActions")(fu
       case "merge":
       case "rebase":
       case "cherry-pick":
-      case "revert": {
+      case "revert":
+      case "reset": {
         const head = yield* execute(cwd, ["rev-parse", "--verify", "HEAD"]);
         if (head.stdout.trim() !== action.expectedHead) {
           return yield* fail(
@@ -120,6 +121,8 @@ export const makeGraphActions = Effect.fn("GitGraphService.makeGraphActions")(fu
           yield* execute(cwd, ["merge", "--no-edit", "--", sha]);
         } else if (action.kind === "rebase") {
           yield* execute(cwd, ["rebase", "--", sha]);
+        } else if (action.kind === "reset") {
+          yield* execute(cwd, ["reset", `--${action.mode}`, sha, "--"]);
         } else {
           yield* execute(cwd, [
             action.kind,
@@ -129,6 +132,23 @@ export const makeGraphActions = Effect.fn("GitGraphService.makeGraphActions")(fu
             sha,
           ]);
         }
+        return;
+      }
+      case "checkout-commit": {
+        const target = yield* execute(cwd, [
+          "rev-parse",
+          "--verify",
+          "--end-of-options",
+          `${action.sha}^{commit}`,
+        ]);
+        yield* execute(cwd, ["checkout", "--detach", target.stdout.trim(), "--"]);
+        return;
+      }
+      case "checkout-remote-branch": {
+        const ref = `refs/remotes/${action.ref}`;
+        yield* execute(cwd, ["check-ref-format", ref]);
+        yield* execute(cwd, ["rev-parse", "--verify", "--end-of-options", ref]);
+        yield* execute(cwd, ["checkout", "--track", ref, "--"]);
         return;
       }
       case "rename-branch": {
@@ -159,7 +179,7 @@ export const makeGraphActions = Effect.fn("GitGraphService.makeGraphActions")(fu
         return;
       }
       case "delete-branch":
-        yield* git.deleteLocalBranch({ cwd, refName: action.ref, force: false });
+        yield* git.deleteLocalBranch({ cwd, refName: action.ref, force: action.force === true });
         return;
       case "delete-tag":
         yield* execute(cwd, ["tag", "-d", "--", action.ref]);

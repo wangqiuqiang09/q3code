@@ -81,7 +81,7 @@ Restart `vp run dev --share` and open its printed pairing URL once per browser p
 
 ## Desktop artifacts
 
-Unsigned local builds write to `release/`:
+Local builds write to `release/`. Windows builds require Azure Trusted Signing by default. For an unsigned local Windows build, set `T3CODE_DESKTOP_SIGNED=false`.
 
 ```sh
 vp run dist:desktop:dmg

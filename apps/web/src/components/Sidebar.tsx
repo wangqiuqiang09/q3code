@@ -112,6 +112,8 @@ import {
 import { isModelPickerOpen } from "../modelPickerVisibility";
 import { isMacPlatform } from "~/lib/utils";
 import { readLocalApi } from "../localApi";
+import { gitGraphNavigation } from "../qqcode/gitGraph/navigation";
+import { gitGraphProjectKey } from "../qqcode/gitGraph/gitGraphSearch";
 import { configuredHostedAppUrl } from "../hostedPairing";
 import { useSidebarPendingFileDropStore } from "../sidebarPendingFileDropStore";
 import { SidebarFolderDrop } from "./sidebar/SidebarFolderDrop";
@@ -1368,6 +1370,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             [
               { id: "new-thread", label: gt`New thread` },
               { id: "copy-path", label: gt`Copy path` },
+              { id: "git-graph", label: messages(gitGraphNavigation.command) },
               ...(canPinProject(group)
                 ? [
                     group.pinned
@@ -1385,6 +1388,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         switch (clicked.value) {
           case "new-thread":
             startThreadInProjectFolder(group);
+            return;
+          case "git-graph":
+            void router.navigate({
+              to: gitGraphNavigation.path,
+              search: { project: gitGraphProjectKey(group) },
+            });
             return;
           case "copy-path":
             copyPathToClipboard(group.workspaceRoot, { path: group.workspaceRoot });

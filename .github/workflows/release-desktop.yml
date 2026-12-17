@@ -673,9 +673,9 @@ jobs:
               "$AZURE_TRUSTED_SIGNING_CERTIFICATE_PROFILE_NAME" \
               "$AZURE_TRUSTED_SIGNING_PUBLISHER_NAME"; then
               echo "Windows signing enabled (Azure Trusted Signing)."
-              args+=(--signed)
             else
-              echo "Windows signing disabled (missing one or more Azure Trusted Signing secrets)."
+              echo "Windows signing requires Azure Trusted Signing secrets." >&2
+              exit 1
             fi
           else
             echo "Signing disabled for ${{ inputs.platform }}."
