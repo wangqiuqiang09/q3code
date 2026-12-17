@@ -1,0 +1,140 @@
+name: QQ-Code Release
+
+on:
+  push:
+    tags: ["qqcode-v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.repository == 'wangqiuqiang09/q3code'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: win
+            os: windows-2025
+          - platform: linux
+            os: ubuntu-24.04
+          - platform: android
+            os: ubuntu-24.04
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 100
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 0
+          sparse-checkout: |
+            /*
+            !/.repos/
+          sparse-checkout-cone-mode: false
+      - name: Prepare release
+        run: |
+          [[ "$GITHUB_REF_NAME" =~ ^qqcode-v([0-9]+\.[0-9]+\.[0-9]+)(-build\.[0-9]+)?$ ]]
+          echo "VERSION=${BASH_REMATCH[1]}" >> "$GITHUB_ENV"
+          mkdir artifacts
+          cp .env.example .env
+      - name: Free Android build space
+        if: matrix.platform == 'android'
+        run: sudo rm -rf /usr/share/dotnet /usr/local/.ghcup /opt/ghc /opt/hostedtoolcache/CodeQL
+      - uses: voidzero-dev/setup-vp@250f29ce396baf5e8f24498e17c0dfdebabc26eb
+        with:
+          node-version-file: package.json
+          cache: false
+          run-install: false
+      - run: vp install
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8
+        if: matrix.platform != 'android'
+        with:
+          toolchain: stable
+          targets: ${{ matrix.platform == 'win' && 'x86_64-pc-windows-msvc' || 'x86_64-unknown-linux-gnu' }}
+      - name: Install Linux dependencies
+        if: matrix.platform == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libsecret-1-dev pkg-config libgtk-3-0t64 libnss3 libasound2t64 libgbm1 imagemagick
+      - name: Package desktop
+        if: matrix.platform != 'android'
+        env:
+          T3CODE_DESKTOP_UPDATE_REPOSITORY: ${{ github.repository }}
+          T3CODE_DESKTOP_SIGNED: "false"
+          QQCODE_INCLUDE_PORTABLE: "1"
+        run: |
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            vp run dist:desktop:artifact --platform win --target nsis --arch x64 --build-version "$VERSION" --verbose
+            cp "release/QQ-Code-$VERSION-x64.exe" "release/QQ-Code-$VERSION-x64-portable.exe" release/*.exe.blockmap release/latest.yml artifacts/
+          else
+            vp run dist:desktop:artifact --platform linux --target AppImage --arch x64 --build-version "$VERSION" --verbose
+            cp release/QQ-Code-x64.AppImage release/*.deb release/latest-linux.yml artifacts/
+          fi
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        if: matrix.platform == 'android'
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Build APK
+        if: matrix.platform == 'android'
+        working-directory: apps/mobile
+        env:
+          APP_VARIANT: production
+          T3CODE_MOBILE_UPDATES_ENABLED: "0"
+          QQCODE_ANDROID_RELEASE_URL: https://github.com/${{ github.repository }}/releases/latest
+          ORG_GRADLE_PROJECT_reactNativeArchitectures: armeabi-v7a,arm64-v8a
+          EXPO_NO_GIT_STATUS: "1"
+        run: |
+          export T3CODE_MOBILE_VERSION="$VERSION" QQCODE_ANDROID_VERSION_CODE="$GITHUB_RUN_NUMBER"
+          node node_modules/expo/bin/cli prebuild --platform android --no-install
+          cd android
+          ./gradlew :app:assembleRelease -x lintVitalAnalyzeRelease -x lintVitalRelease --max-workers=2
+      - name: Sign and verify APK
+        if: matrix.platform == 'android'
+        env:
+          KEYSTORE: ${{ secrets.QQCODE_ANDROID_KEYSTORE }}
+          QQCODE_ANDROID_PASSWORD: ${{ secrets.QQCODE_ANDROID_PASSWORD }}
+        run: |
+          umask 077
+          key="$RUNNER_TEMP/qqcode.p12"
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$KEYSTORE" | base64 -d > "$key"
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          apk="artifacts/QQ-Code-$VERSION.apk"
+          "$signer" sign --ks "$key" --ks-key-alias qqcode --ks-pass env:QQCODE_ANDROID_PASSWORD --key-pass env:QQCODE_ANDROID_PASSWORD --out "$apk" apps/mobile/android/app/build/outputs/apk/release/app-release.apk
+          "$signer" verify --print-certs "$apk"
+          rm -f "$apk.idsig"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: qqcode-${{ matrix.platform }}
+          path: artifacts/
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: qqcode-*
+          merge-multiple: true
+          path: artifacts
+      - name: Publish stable release
+        working-directory: artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tag=${GITHUB_REF_NAME#qqcode-}
+          tag=${tag%%-build.*}
+          sha256sum ./* > SHA256SUMS
+          gh release create "$tag" --target "$GITHUB_SHA" --draft --title "QQ-Code $tag" \
+            --notes "Windows x64 提供未签名安装版和便携版（portable），Linux x64 提供 AppImage 和 deb，Android 提供签名 APK。请使用 SHA256SUMS 校验下载文件。"
+          gh release upload "$tag" ./*
+          gh release edit "$tag" --draft=false --latest

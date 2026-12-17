@@ -134,14 +134,14 @@ const { T3FileChangeRowLabel, T3FileChangeRowLabelMemo, T3InlineFileDiffCard, T3
   return mountRuntime(patched, ctx, "inline-diff-ui", ["createInlineDiffRuntime"], bridge);
 }
 
-const SIDE_REVEAL_MARKER = "T3_INLINE_FILE_DIFF_SIDE_REVEAL_V8";
+const SIDE_REVEAL_MARKER = "T3_INLINE_FILE_DIFF_SIDE_REVEAL_V9";
 const escapeIdentifier = (name) => name.replaceAll("$", "\\$");
 
 const sideRevealPatch = {
   id: "inline-file-diff-side-reveal",
   name: "侧栏展开此次编辑的 Diff",
   marker: SIDE_REVEAL_MARKER,
-  legacyMarkers: Array.from({ length: 7 }, (_, index) => "T3_INLINE_FILE_DIFF_SIDE_REVEAL_V" + (index + 1)),
+  legacyMarkers: Array.from({ length: 8 }, (_, index) => "T3_INLINE_FILE_DIFF_SIDE_REVEAL_V" + (index + 1)),
   targetSpec: {
     pathRegex: /^apps\/server\/dist\/client\/assets\/.*\.js$/,
     preferredRegex: /^apps\/server\/dist\/client\/assets\/DiffPanel-[\w-]+\.js$/,
@@ -212,14 +212,6 @@ const sideRevealPatch = {
     assert(jMatch, "Could not resolve thread context in DiffPanel");
     const jVar = jMatch[1];
 
-    const turnTailRegex = new RegExp(`let\\s+([A-Za-z_$][\\w$]*)=([A-Za-z_$][\\w$]*)\\(([A-Za-z_$][\\w$]*),([A-Za-z_$][\\w$]*)\\),([A-Za-z_$][\\w$]*)=`);
-    const modernTurnTail = new RegExp(`let\\s+([\\w$]+)=([\\w$]+)\\(([\\w$]+),([\\w$]+)\\),([\\w$]+)=[\\w$]+&&${escapeIdentifier(H)}&&[\\w$]+&&${escapeIdentifier(wn)}\\?\\{cwd:`);
-    const modernTail = (relocatedQuery || cachedItemQuery) && source.match(modernTurnTail);
-    const turnTailMatch = modernTail || source.match(turnTailRegex);
-    assert(turnTailMatch, "Could not locate turnFetchTail anchor in DiffPanel");
-    const [turnTailExpr, Nr, He, Ar, Mr, Pr] = turnTailMatch;
-    const turnTailFull = modernTail ? turnTailExpr.slice(0, -(turnTailExpr.split(`,${Pr}=`).at(-1).length)) : turnTailExpr;
-
     // Resolve the path before the native filter and reveal effect share it.
     const hideRegex = new RegExp(`([A-Za-z_$][\\w$]*)=e=>\\{let\\s+t=([A-Za-z_$][\\w$]*)\\(e\\);return!([A-Za-z_$][\\w$]*)\\|\\|t===${escapeIdentifier(vr)}\\|\\|!([A-Za-z_$][\\w$]*)\\(t\\)\\}`);
     const hideMatch = source.match(hideRegex);
@@ -227,6 +219,22 @@ const sideRevealPatch = {
     const [, filter, fileName] = hideMatch;
     const revealAnchor = source.match(new RegExp(`let\\s+[A-Za-z_$][\\w$]*=[A-Za-z_$][\\w$]*\\.length,${escapeIdentifier(filter)}(?=;|=)`));
     assert(revealAnchor, "Could not locate file filter setup in DiffPanel");
+
+    // Other hooks have the same call shape. Only the checkpoint query follows the thread scope.
+    const queryStart = kCrMatch.index + kCrMatch[0].length;
+    assert(selMatch.index < kCrMatch.index && queryStart < revealAnchor.index, "Unexpected DiffPanel scope order");
+    const querySection = source.slice(queryStart, revealAnchor.index);
+    const turnTailRegex = /let\s+([\w$]+)=([\w$]+)\(([\w$]+),([\w$]+)\),([\w$]+)=/g;
+    const retained = /^[\w$]+\([\w$]+,([\w$]+)\.data,\1\.error===null\)/;
+    const preview = new RegExp(`^[\\w$]+&&${escapeIdentifier(H)}&&[\\w$]+&&${escapeIdentifier(wn)}\\?\\{cwd:`);
+    const matches = [...querySection.matchAll(turnTailRegex)].filter((match) => {
+      const next = querySection.slice(match.index + match[0].length);
+      return retained.exec(next)?.[1] === match[1] || preview.test(next);
+    });
+    assert.equal(matches.length, 1, "Could not uniquely identify the DiffPanel checkpoint query");
+    const [turnTailMatch] = matches;
+    const [turnTailFull, Nr, He, Ar, Mr, Pr] = turnTailMatch;
+    const turnTailIndex = queryStart + turnTailMatch.index;
 
     const rowMatch = source.match(new RegExp(`let\\s+t=([A-Za-z_$][\\w$]*)\\.findIndex\\(t=>${escapeIdentifier(fileName)}\\(t\\.fileDiff\\)===e\\)`));
     const fileMatch = rowMatch && source.match(new RegExp(`(?<![\\w$])${escapeIdentifier(rowMatch[1])}=[A-Za-z_$][\\w$]*\\(([A-Za-z_$][\\w$]*)\\)\\.map\\(`));
@@ -245,10 +253,13 @@ const sideRevealPatch = {
 
     const turnFetchTailReplacement = `let ${Nr}=${He}(${Ar},${Mr});if(t3GitMode===\`turn\`&&!${Nr}.isPending&&(${Nr}.error||!t3CheckpointHasFile(${Nr}.data,${vr},${k},${workspaceRoot}))&&t3Fb.canUnstaged){t3GitMode=\`unstaged\`;${H}=!0;${_r}=\`unstaged\`;${G}=void 0;${gr}=null;${Sr}=\`unstaged\`;${K}=${jVar}?\`\${${jVar}.environmentId}:\${${jVar}.threadId}:\${${Sr}}\`:null;${Cr}=${K}??${Sr}}let ${Pr}=`;
 
-    let patched = source
-      .replace(selFull, () => selReplacement)
-      .replace(turnTailFull, () => turnFetchTailReplacement)
-      .replace(revealAnchor[0], () => `if(${vr}||t3RawZ?.revealRequestId)${vr}=t3ResolveRevealPath(${vr},${fileMatch[1]},${rowMatch[1]},${workspaceRoot},!t3GitMode&&Boolean(t3RawZ?.revealRequestId));${revealAnchor[0]}`);
+    const patched = source.slice(0, selMatch.index)
+      + selReplacement
+      + source.slice(selMatch.index + selFull.length, turnTailIndex)
+      + turnFetchTailReplacement
+      + source.slice(turnTailIndex + turnTailFull.length, revealAnchor.index)
+      + `if(${vr}||t3RawZ?.revealRequestId)${vr}=t3ResolveRevealPath(${vr},${fileMatch[1]},${rowMatch[1]},${workspaceRoot},!t3GitMode&&Boolean(t3RawZ?.revealRequestId));`
+      + source.slice(revealAnchor.index);
 
     assert(ctx && typeof ctx.addRuntimeAsset === "function", "inline-file-diff-side-reveal requires addRuntimeAsset");
     const sideRevealBridge = `/* ${SIDE_REVEAL_MARKER} */

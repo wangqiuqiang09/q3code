@@ -18,6 +18,7 @@ import {
   type DirectoryRecord,
 } from "@electron/asar";
 
+import { DESKTOP_RELEASE_REPOSITORY } from "@t3tools/shared/cliRelease";
 import { fromYaml } from "@t3tools/shared/schemaYaml";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { clerkFrontendApiHostnameFromPublishableKey } from "@t3tools/shared/relayAuth";
@@ -2838,6 +2839,7 @@ export function resolveDesktopRuntimeDependencies(
 
 export const resolveGitHubPublishConfig = Effect.fn("resolveGitHubPublishConfig")(function* (
   updateChannel: "latest" | "nightly",
+  mockUpdates: boolean,
 ) {
   const env = yield* Config.all({
     updateRepository: Config.String("T3CODE_DESKTOP_UPDATE_REPOSITORY").pipe(Config.option),
@@ -2846,7 +2848,7 @@ export const resolveGitHubPublishConfig = Effect.fn("resolveGitHubPublishConfig"
   const rawRepo = (
     Option.getOrUndefined(env.updateRepository)?.trim() ||
     Option.getOrUndefined(env.githubRepository)?.trim() ||
-    ""
+    (mockUpdates ? "" : DESKTOP_RELEASE_REPOSITORY)
   ).trim();
   if (!rawRepo) return undefined;
 
@@ -2972,7 +2974,7 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
   // Missing publish config infers a GitHub feed from tokens; staging has no repository, so manifest generation would crash.
   buildConfig.publish = null;
   if (!isDesktopPreviewVersion(version)) {
-    const publishConfig = yield* resolveGitHubPublishConfig(updateChannel);
+    const publishConfig = yield* resolveGitHubPublishConfig(updateChannel, mockUpdates);
     if (publishConfig) {
       buildConfig.publish = [publishConfig];
     } else if (mockUpdates) {
@@ -3085,7 +3087,7 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
     if (buildConfig.publish) {
       buildConfig.appImage = {
         artifactName:
-          updateChannel === "nightly" ? "T3-Code-Nightly-${arch}.${ext}" : "T3-Code-${arch}.${ext}",
+          updateChannel === "nightly" ? "QQ-Code-Nightly-${arch}.${ext}" : "QQ-Code-${arch}.${ext}",
       };
     }
     buildConfig.deb = {
@@ -3117,8 +3119,13 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
       differentialPackage: true,
       include: "apps/desktop/resources/installer.nsh",
     };
+    const includePortable =
+      target === "nsis" && (yield* HostProcess.Environment).QQCODE_INCLUDE_PORTABLE === "1";
+    if (includePortable) {
+      buildConfig.portable = { artifactName: "QQ-Code-${version}-${arch}-portable.${ext}" };
+    }
     const winConfig: Record<string, unknown> = {
-      target: [target],
+      target: includePortable ? [target, "portable"] : [target],
       executableName: resolveDesktopExecutableName(version),
       icon: "icon.ico",
       // Smart App Control validates unpacked native libraries independently; sign them too.

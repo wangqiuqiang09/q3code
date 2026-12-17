@@ -48,7 +48,7 @@ import {
   normalizeDesktopUpdateReleaseNotes,
   releaseNotesOfOfferedVersion,
 } from "./releaseNotes.ts";
-import { desktopUpdateChannelOf } from "@t3tools/shared/cliRelease";
+import { DESKTOP_RELEASE_REPOSITORY, desktopUpdateChannelOf } from "@t3tools/shared/cliRelease";
 import { compareSemverVersions } from "@t3tools/shared/semver";
 import {
   createInitialDesktopUpdateState,
@@ -493,24 +493,32 @@ export const make = Effect.gen(function* () {
 
   const officialFeed = Option.exists(
     appUpdateYmlConfig,
-    (feed) => feed.provider === "github" && feed.owner === "pingdotgg" && feed.repo === "t3code",
+    (feed) =>
+      feed.provider === "github" && `${feed.owner}/${feed.repo}` === DESKTOP_RELEASE_REPOSITORY,
   );
   // AUR also unpacks AppImages. Leave system-owned copies to their package manager.
   const userId = yield* HostProcess.UserId;
-  const manualInstall =
-    (mockUpdates || officialFeed) &&
-    environment.platform === "linux" &&
+  const portable =
+    environment.platform === "win32" &&
     environment.isPackaged &&
-    !isDebPackage &&
-    Option.isNone(config.appImagePath) &&
-    policy.message === null &&
-    policy.feedUrl === undefined &&
-    userId !== undefined &&
-    userId !== 0 &&
-    (yield* fileSystem.stat(environment.path.join(environment.resourcesPath, "..", "AppRun")).pipe(
-      Effect.map((info) => info.type === "File" && Option.contains(info.uid, userId)),
-      Effect.orElseSucceed(() => false),
-    ));
+    Boolean((yield* HostProcess.Environment).PORTABLE_EXECUTABLE_FILE);
+  const manualInstall =
+    portable ||
+    ((mockUpdates || officialFeed) &&
+      environment.platform === "linux" &&
+      environment.isPackaged &&
+      !isDebPackage &&
+      Option.isNone(config.appImagePath) &&
+      policy.message === null &&
+      policy.feedUrl === undefined &&
+      userId !== undefined &&
+      userId !== 0 &&
+      (yield* fileSystem
+        .stat(environment.path.join(environment.resourcesPath, "..", "AppRun"))
+        .pipe(
+          Effect.map((info) => info.type === "File" && Option.contains(info.uid, userId)),
+          Effect.orElseSucceed(() => false),
+        )));
 
   const resolveDisabledReason = Effect.sync(() => {
     return Option.fromNullishOr(

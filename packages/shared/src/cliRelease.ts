@@ -3,6 +3,9 @@ import * as Schema from "effect/Schema";
 
 import { compareSemverVersions } from "./semver.ts";
 
+export const DESKTOP_RELEASE_REPOSITORY = "wangqiuqiang09/q3code";
+export const DESKTOP_RELEASES_URL = `https://github.com/${DESKTOP_RELEASE_REPOSITORY}/releases`;
+
 const CLI_RELEASE_REPOSITORY = "pingdotgg/t3code";
 export const CLI_RELEASES_PAGE_URL = `https://github.com/${CLI_RELEASE_REPOSITORY}/releases`;
 export const CLI_RELEASE_CHECKSUMS_FILE = "SHA256SUMS";
@@ -104,9 +107,7 @@ export function desktopUpdateChannelOf(version: string): "latest" | "nightly" {
 }
 
 export function desktopDownloadPage(channel: "latest" | "nightly"): string {
-  return channel === "nightly"
-    ? "https://t3.codes/download?channel=nightly"
-    : "https://t3.codes/download";
+  return channel === "nightly" ? DESKTOP_RELEASES_URL : `${DESKTOP_RELEASES_URL}/latest`;
 }
 
 /**
