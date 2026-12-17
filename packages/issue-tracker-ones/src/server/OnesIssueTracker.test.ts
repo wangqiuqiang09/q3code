@@ -384,6 +384,29 @@ describe("OnesIssueTracker", () => {
     }),
   );
 
+  it.effect("keeps the issue readable when the API key cannot read its comments", () =>
+    Effect.gen(function* () {
+      const server = yield* startOnesTestServer({
+        ...baseAnswers(),
+        [`GET ${ISSUE_PATH}/comments`]: () =>
+          Response.json(
+            { result: "FAIL", errorCode: "Forbidden", errorMsg: "Comment access denied" },
+            { status: 403 },
+          ),
+      });
+      const tracker = yield* makeTracker(server.origin);
+
+      const detail = yield* tracker.getIssue(issueTarget);
+      expect(detail.title).toBe("Sanitized issue title");
+      expect(detail.comments).toEqual([]);
+      expect(detail.commentsUnavailable).toBe(true);
+      expect(detail.viewerPermissions?.comment).toBe(false);
+
+      const denied = yield* Effect.flip(tracker.getComments({ ...issueTarget, cursor: "first" }));
+      expect(denied.detail).toBe("Comment access denied");
+    }),
+  );
+
   it.effect("returns every comment and ignores the cursor", () =>
     Effect.gen(function* () {
       const server = yield* startOnesTestServer(baseAnswers());

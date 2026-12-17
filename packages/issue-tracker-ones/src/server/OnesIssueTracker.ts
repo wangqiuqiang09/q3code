@@ -330,9 +330,13 @@ export const make: Effect.Effect<StandaloneIssueTrackerApi, never, OnesApi.OnesA
           [
             ones.origin,
             ones.issue({ teamId: input.scope, issueId: input.key }),
-            ones.comments({ teamId: input.scope, issueId: input.key }),
-            ones.executableWorkflows({ teamId: input.scope, issueId: input.key }),
-            statusesFor(input.scope),
+            ones
+              .comments({ teamId: input.scope, issueId: input.key })
+              .pipe(Effect.orElseSucceed(() => null)),
+            ones
+              .executableWorkflows({ teamId: input.scope, issueId: input.key })
+              .pipe(Effect.orElseSucceed(() => [])),
+            statusesFor(input.scope).pipe(Effect.orElseSucceed(() => [])),
             fieldsFor(input.scope).pipe(
               Effect.flatMap((fields) =>
                 fields === null
@@ -347,21 +351,22 @@ export const make: Effect.Effect<StandaloneIssueTrackerApi, never, OnesApi.OnesA
           ],
           { concurrency: 6 },
         );
-        const comments = page.comments.map(toComment);
+        const comments = page?.comments.map(toComment) ?? [];
         return {
           ...fromIssue(issue, origin, input.scope, comments.length),
           body: issue.descriptionText ?? "",
           viewer,
           viewerPermissions: {
             setState: workflows.length > 0,
-            comment: true,
+            comment: page !== null,
             edit: false,
             labels: false,
             assignees: false,
           } satisfies IssueViewerPermissions,
           states: toStates(issue, workflows, statuses),
           comments,
-          commentsCursor: null,
+          commentsCursor: page?.nextCursor ?? null,
+          ...(page === null ? { commentsUnavailable: true } : {}),
           events: [],
           linkedPullRequests: [],
         };
@@ -369,7 +374,7 @@ export const make: Effect.Effect<StandaloneIssueTrackerApi, never, OnesApi.OnesA
 
       getComments: Effect.fn("OnesIssueTracker.getComments")(function* (input) {
         const page = yield* ones.comments({ teamId: input.scope, issueId: input.key });
-        return { comments: page.comments.map(toComment), nextCursor: null };
+        return { comments: page.comments.map(toComment), nextCursor: page.nextCursor };
       }),
 
       comment: Effect.fn("OnesIssueTracker.comment")(function* (input) {
